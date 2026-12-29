@@ -8,7 +8,7 @@ const EJERCICIOS = [
   ['aperturas-maquina', 'Aperturas máquina', 'Pecho', 'svg'],
   ['aperturas-polea', 'Aperturas polea', 'Pecho', 'png'],
   ['press-hombro-maquina', 'Press hombro máquina', 'Hombro', 'svg'],
-  ['press-hombro-pie', 'Press hombro de pie', 'Hombro', 'png'],
+  ['press-hombro-pie', 'Press hombro de pie', 'Hombro', 'svg'],
   ['laterales-polea', 'Elevaciones laterales polea', 'Hombro lateral', 'svg'],
   ['laterales-mancuernas', 'Elevaciones laterales mancuernas', 'Hombro lateral', 'png'],
   ['laterales-maquina', 'Elevaciones laterales máquina', 'Hombro lateral', 'svg'],
