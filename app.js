@@ -185,7 +185,7 @@ function fila(e, w) {
   const h = historial(e.id), dia = h[0]?.f === hoy() ? h[0] : null;
   const info = dia ? `<span class="last ok">Hoy: ${nSeries(dia.sets.length)}, ${nRepes(suma(dia.sets))}</span>`
     : h[0] ? `<span class="last">${corta(h[0].f)}: ${maxKg(h[0].sets) ? kg(maxKg(h[0].sets)) + ' kg, ' : ''}${nRepes(suma(h[0].sets))}</span>` : '';
-  return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${e.es ? `${e.es}, ${e.m.toLowerCase()}` : esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
+  return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
 }
 function pantallaEntreno(w) {
   const W = ENTRENOS[w];
@@ -219,7 +219,6 @@ function pantallaEjercicio(id, q) {
   const propio = db.propios.includes(e);
 
   app.innerHTML = cabecera(e.name, q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
-  + (e.es ? `<p class="es">${e.es}</p>` : '')
   + `<section class="ficha"><div class="figs">${e.ext ? figura(e, 1) + figura(e, 2) : figura(e)}</div>
     <dl><div><dt>Músculo</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
   <section class="panel">
