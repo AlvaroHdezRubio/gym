@@ -104,7 +104,7 @@ const ICO = {
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
 
 const todos = () => [...EJERCICIOS, ...db.propios];
-const ejercicio = id => todos().find(e => e.id === id) || { id, name: 'Ejercicio borrado', m: '' };
+const ejercicio = id => [...todos(), ...RETIRADOS].find(e => e.id === id) || { id, name: 'Ejercicio borrado', m: '' };
 const grupo = e => GRUPOS.find(g => e.m.startsWith(g)) || 'Pierna';
 const historial = id => Object.keys(db.dias).filter(f => db.dias[f].ex[id]).sort().reverse().map(f => ({ f, sets: db.dias[f].ex[id] }));
 const figura = (e, n = 2) => e.ext
@@ -175,36 +175,9 @@ function pantallaInicio() {
     <div class="in">${ex.map(([id, s]) => `<a href="#/e/${id}?w=${dia.w}&d=${d}"><span>${esc(ejercicio(id).name)}</span><span>${maxKg(s) ? kg(maxKg(s)) + ' kg, ' : ''}${nRepes(suma(s))}</span></a>`).join('')}</div></details>`;
   }).join('')}</div>` : ''}
   ${cta ? `<h2>Tu cuenta</h2><p>${esc(cta.mail)}</p><p class="muted" id="estado"></p><button class="sec full" id="salir">Cerrar sesión</button>` : ''}
-  <h2>Copia de seguridad</h2>
-  <p class="muted">${cta ? 'Tus registros están en tu cuenta. Si quieres, guarda también una copia en un archivo.' : 'Los registros se guardan solo en este dispositivo. Guarda una copia de vez en cuando.'}</p>
-  <div class="dos"><button class="sec" id="exp"${dias.length ? '' : ' disabled'}>Guardar copia</button><button class="sec" id="imp">Recuperar copia</button></div>
-  <input type="file" id="file" accept=".json,application/json" hidden>
   <p class="creditos">Dibujos de <a href="https://github.com/everkinetic/data">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, adaptados. Algunas máquinas son dibujos propios.</p>`;
   pintarEstado();
   if (cta) $('#salir').onclick = async ev => { ev.target.disabled = true; await nube.salir(); pintar(!nube.cuenta); };
-  $('#exp').onclick = exportar;
-  $('#imp').onclick = () => $('#file').click();
-  $('#file').onchange = e => importar(e.target.files[0]);
-}
-async function exportar() {
-  const file = new File([JSON.stringify({ ...db, t: undefined })], `gym-${hoy()}.json`, { type: 'application/json' });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}
-async function importar(file) {
-  if (!file) return;
-  let d = null;
-  try { d = validar(JSON.parse(await file.text())); } catch { /* no es JSON */ }
-  if (!d) return aviso('Ese archivo no es una copia de esta web');
-  const n = Object.keys(d.dias).length, tengo = Object.keys(db.dias).length;
-  if (tengo && !confirm(`La copia tiene ${pl(n, 'día', 'días')}. Sustituirá los ${pl(tengo, 'día', 'días')} que hay ahora${nube.cuenta ? ', también en tu cuenta' : ''}. ¿Seguir?`)) return;
-  const antes = db; d.t = db.t; db = d;
-  if (!guardar()) { db = antes; return; }
-  pintar(true); aviso(`Copia recuperada: ${pl(n, 'día', 'días')}`);
 }
 
 /* ---------- Entreno: elegir ejercicio ---------- */
@@ -212,7 +185,7 @@ function fila(e, w) {
   const h = historial(e.id), dia = h[0]?.f === hoy() ? h[0] : null;
   const info = dia ? `<span class="last ok">Hoy: ${nSeries(dia.sets.length)}, ${nRepes(suma(dia.sets))}</span>`
     : h[0] ? `<span class="last">${corta(h[0].f)}: ${maxKg(h[0].sets) ? kg(maxKg(h[0].sets)) + ' kg, ' : ''}${nRepes(suma(h[0].sets))}</span>` : '';
-  return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
+  return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${e.es ? `${e.es}, ${e.m.toLowerCase()}` : esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
 }
 function pantallaEntreno(w) {
   const W = ENTRENOS[w];
@@ -246,6 +219,7 @@ function pantallaEjercicio(id, q) {
   const propio = db.propios.includes(e);
 
   app.innerHTML = cabecera(e.name, q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
+  + (e.es ? `<p class="es">${e.es}</p>` : '')
   + `<section class="ficha"><div class="figs">${e.ext ? figura(e, 1) + figura(e, 2) : figura(e)}</div>
     <dl><div><dt>Músculo</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
   <section class="panel">

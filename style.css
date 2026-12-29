@@ -51,6 +51,7 @@ h2{font-size:23px;margin:30px 0 10px}
 .back:active,.row:active,.plain:active{background:var(--press)}
 .back svg{width:26px;height:26px}
 .top h1{min-width:0;overflow-wrap:break-word}
+.es{color:var(--ink2);margin:-12px 0 14px 44px}
 .top .w{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none;margin-right:6px}
 
 .list{background:var(--card);border-radius:14px;overflow:hidden}
