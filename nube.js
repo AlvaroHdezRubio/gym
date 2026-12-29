@@ -4,7 +4,7 @@
    En la nube hay un documento por año en usuarios/{uid}/datos, con cada ejercicio de cada día y su
    fecha de cambio; si dos dispositivos tocan lo mismo, gana lo más reciente.
    La apiKey de Firebase es pública por diseño: lo que protege los datos son firestore.rules. */
-const FIREBASE = { apiKey: '', projectId: '' };
+const FIREBASE = { apiKey: 'AIzaSyDN5K3WpP1eBEN5HFUfdOneIdykS3xhVTY', projectId: 'gymprogreso-e6b76' };
 
 const CLAVE_CUENTA = 'seguimiento-gym-cuenta';
 const nube = {
