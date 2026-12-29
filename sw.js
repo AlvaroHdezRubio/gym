@@ -1,6 +1,6 @@
 // Guarda la web entera en el móvil para que funcione sin cobertura.
 // Al cambiar cualquier archivo, sube el número de VERSION.
-const VERSION = 'gym-4';
+const VERSION = 'gym-5';
 importScripts('ejercicios.js');
 const FILES = ['./', 'style.css', 'ejercicios.js', 'nube.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',

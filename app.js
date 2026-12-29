@@ -99,6 +99,7 @@ const maxKg = sets => Math.max(...sets.map(s => s.kg));
 const serie = s => s.kg ? `${kg(s.kg)}\u00a0kg\u00a0×\u00a0${s.r}` : nRepes(s.r);
 const ICO = {
   atras: '<path d="M15 5l-7 7 7 7"/>', ir: '<path d="M9 5l7 7-7 7"/>', mas: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M5 12h14"/>',
+  papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
@@ -232,8 +233,8 @@ function pantallaEjercicio(id, q) {
     ${antes ? `<p class="ultima"><b>Última vez, ${corta(antes.f)}:</b> ${antes.sets.map(serie).join(', ')}</p>` : ''}
   </section>
   <h2>Historial</h2>
-  ${h.length ? resumen(h) + `<div class="list dias">${h.map(x => `<button class="dia" data-f="${x.f}"><span class="cab"><span>${corta(x.f)}</span><b>${maxKg(x.sets) ? `máx. ${kg(maxKg(x.sets))} kg` : 'Peso corporal'}</b></span>
-    <span class="sets">${x.sets.map(s => `<i>${s.kg ? `${kg(s.kg)} × ${s.r}` : s.r}</i>`).join('')}</span><span class="muted">${nSeries(x.sets.length)}, ${suma(x.sets)} repes en total</span></button>`).join('')}</div>`
+  ${h.length ? resumen(h) + `<div class="list dias">${h.map(x => `<div class="reg"><button class="dia" data-f="${x.f}"><span class="cab"><span>${corta(x.f)}</span><b>${maxKg(x.sets) ? `máx. ${kg(maxKg(x.sets))} kg` : 'Peso corporal'}</b></span>
+    <span class="sets">${x.sets.map(s => `<i>${s.kg ? `${kg(s.kg)} × ${s.r}` : s.r}</i>`).join('')}</span><span class="muted">${nSeries(x.sets.length)}, ${suma(x.sets)} repes en total</span></button><button class="borrar" data-b="${x.f}" aria-label="Borrar el registro: ${corta(x.f)}">${ico('papelera')}</button></div>`).join('')}</div>`
     : '<p class="muted">Aquí verás cada día que hagas este ejercicio, con tu peso máximo y tus repes.</p>'}
   ${propio ? `<a class="sec full" href="#/nuevo?w=${w}&id=${id}">Cambiar nombre o músculo</a>` : ''}`;
 
@@ -252,20 +253,28 @@ function pantallaEjercicio(id, q) {
     i.onfocus = () => setTimeout(() => i.select());
     i.onkeydown = ev => { if (ev.key === 'Enter') i.id === 'kg' ? $('#r').focus() : (i.blur(), $('#ok').click()); };
   });
-  const cambiar = (fn, msg) => {
+  const cambiar = (fn, msg, f1 = f) => {
     const copia = JSON.stringify(db), y = scrollY;
     fn();
     if (!guardar()) { db = JSON.parse(copia); return; }
     edit = null; pintar(); scrollTo(0, y);
     // Deshacer solo toca este ejercicio de este día, por si entretanto ha llegado algo de la nube
-    const viejo = JSON.parse(copia).dias[f];
+    const viejo = JSON.parse(copia).dias[f1];
     aviso(msg, () => {
-      const dia = db.dias[f] ||= { w: '', ex: {} };
+      const dia = db.dias[f1] ||= { w: '', ex: {} };
       if (viejo?.ex[id]) { dia.ex[id] = viejo.ex[id]; dia.w = viejo.w; } else delete dia.ex[id];
-      if (!Object.keys(dia.ex).length) delete db.dias[f];
+      if (!Object.keys(dia.ex).length) delete db.dias[f1];
       edit = null; guardar(); pintar();
     });
   };
+  app.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+    const d = b.dataset.b, n = db.dias[d]?.ex[id]?.length;
+    if (!n || !confirm(`¿Borrar ${e.name}, ${corta(d).toLowerCase()} (${nSeries(n)})?`)) return;
+    cambiar(() => {
+      delete db.dias[d].ex[id];
+      if (!Object.keys(db.dias[d].ex).length) delete db.dias[d];
+    }, 'Registro borrado', d);
+  });
   $('#ok').onclick = () => {
     const s = { kg: Math.round(val('kg') * 100) / 100, r: val('r') };
     if (!(s.kg >= 0 && s.kg < 1000)) { aviso('Revisa el peso: tiene que ser un número'); return $('#kg').focus(); }

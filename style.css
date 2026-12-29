@@ -120,6 +120,12 @@ h2{font-size:23px;margin:30px 0 10px}
 
 .dias{margin-top:10px}
 .dia{display:block;width:100%;text-align:left;padding:12px 14px}
+.reg{display:grid;grid-template-columns:1fr 56px}
+.reg+.reg{border-top:1px solid var(--line)}
+.reg .dia{padding-right:4px}
+.borrar{display:grid;place-items:center;color:var(--ink2)}
+.borrar:active{background:var(--press)}
+.borrar svg{width:22px;height:22px}
 .dia+.dia{border-top:1px solid var(--line)}
 .dia:active{background:var(--press)}
 .dia .cab{display:flex;justify-content:space-between;gap:10px;font-weight:600}
