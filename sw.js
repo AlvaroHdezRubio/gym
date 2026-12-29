@@ -1,8 +1,8 @@
 // Guarda la web entera en el móvil para que funcione sin cobertura.
 // Al cambiar cualquier archivo, sube el número de VERSION.
-const VERSION = 'gym-1';
+const VERSION = 'gym-2';
 importScripts('ejercicios.js');
-const FILES = ['./', 'style.css', 'ejercicios.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+const FILES = ['./', 'style.css', 'ejercicios.js', 'nube.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
   ...EJERCICIOS.flatMap(e => [`img/${e.id}-1.${e.ext}`, `img/${e.id}-2.${e.ext}`])];

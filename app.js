@@ -6,9 +6,14 @@ const app = $('#app');
 /* ---------- Datos ----------
    db.dias['2026-12-29'] = { w: 'pull', ex: { dominadas: [{ kg: 0, r: 10 }, …] } } */
 let db = leer();
-function vacia() { return { v: 1, dias: {}, propios: [] }; }
+let guardado = entradas(db);   // lo último guardado, para saber qué ha cambiado
+function vacia() { return { v: 1, dias: {}, propios: [], t: {} }; }
 function leer() {
-  try { return validar(JSON.parse(localStorage.getItem(CLAVE))) || vacia(); } catch { return vacia(); }
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE)), ok = validar(d) || vacia();
+    if (d?.t) ok.t = d.t;
+    return ok;
+  } catch { return vacia(); }
 }
 // Devuelve una copia limpia, o null si no es un registro nuestro
 function validar(d) {
@@ -28,8 +33,48 @@ function validar(d) {
     if (p && /^[\w-]+$/.test(p.id) && p.name) out.propios.push({ id: p.id, name: String(p.name), m: GRUPOS.includes(p.m) ? p.m : GRUPOS[0] });
   return out;
 }
+// Cada ejercicio de cada día (y cada ejercicio propio) como una entrada suelta: es lo que se sincroniza
+function entradas(d) {
+  const o = {};
+  for (const [f, dia] of Object.entries(d.dias)) for (const [id, s] of Object.entries(dia.ex)) o[`${f}/${id}`] = { w: dia.w, s };
+  for (const p of d.propios) o[`p/${p.id}`] = { name: p.name, m: p.m };
+  return JSON.parse(JSON.stringify(o));
+}
+function conMarcas() {
+  const o = entradas(db);
+  for (const k in o) o[k].t = db.t[k] || 1;
+  for (const k in db.t) o[k] ||= { t: db.t[k] };   // borrada
+  return o;
+}
+// Sustituye los datos por los mezclados con la nube
+function recibir(o) {
+  const d = { dias: {}, propios: [] }, t = {}, ult = {};
+  for (const [k, x] of Object.entries(o)) {
+    t[k] = x.t;
+    const [f, id] = k.split('/');
+    if (f === 'p') { if (x.name) d.propios.push({ id, name: x.name, m: x.m }); continue; }
+    if (!x.s) continue;
+    const dia = d.dias[f] ||= { w: '', ex: {} };
+    dia.ex[id] = x.s;
+    if (x.t >= (ult[f] || 0)) { ult[f] = x.t; dia.w = x.w; }
+  }
+  d.propios.sort((a, b) => a.id < b.id ? -1 : 1);
+  const n = validar(d); n.t = t;
+  try { localStorage.setItem(CLAVE, JSON.stringify(n)); } catch { return false; }
+  db = n; guardado = entradas(db);
+  return true;
+}
+function vaciarLocal() { db = vacia(); guardado = {}; localStorage.removeItem(CLAVE); }
 function guardar() {
-  try { localStorage.setItem(CLAVE, JSON.stringify(db)); return true; }
+  const ahora = entradas(db), t = { ...db.t }, dif = [];
+  for (const k of new Set([...Object.keys(guardado), ...Object.keys(ahora)]))
+    if (JSON.stringify(guardado[k]) !== JSON.stringify(ahora[k])) { t[k] = Math.max(Date.now(), (t[k] || 0) + 1); dif.push(k); }
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify({ ...db, t }));
+    db.t = t; guardado = ahora;
+    if (dif.length) nube.pendiente();
+    return true;
+  }
   catch { aviso('No se ha podido guardar: el móvil no deja almacenar datos'); return false; }
 }
 
@@ -90,6 +135,7 @@ function pintar(arriba) {
   if (r.a === 'w') pantallaEntreno(r.b);
   else if (r.a === 'e') pantallaEjercicio(r.b, r.q);
   else if (r.a === 'nuevo') pantallaNuevo(r.q);
+  else if (r.a === 'cuenta') pantallaCuenta();
   else pantallaInicio();
   if (arriba) scrollTo(0, 0);
 }
@@ -111,10 +157,12 @@ const cabecera = (titulo, volver, w) => `<header class="top"><a class="back" hre
 function pantallaInicio() {
   app.removeAttribute('data-w');
   const f = hoy(), dsem = new Date().getDay(), dias = Object.keys(db.dias).sort().reverse();
+  const cta = nube.activa && nube.cuenta;
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   app.innerHTML = `
   <p class="home-date">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   <h1>¿Qué entrenas hoy?</h1>
+  ${nube.activa && (!cta || cta.caducada) ? `<div class="aviso">${cta ? 'Tu sesión ha caducado. Lo que apuntes se guarda aquí y se subirá al entrar.' : 'Entra con tu mail para tener tu histórico en cualquier dispositivo.'}<a class="sec full" href="#/cuenta">Entrar</a></div>` : ''}
   <nav class="entrenos">${Object.entries(ENTRENOS).map(([id, w]) => {
     const enCurso = db.dias[f]?.w === id;
     return `<a class="entreno" data-w="${id}" href="#/w/${id}"><b>${w.name}</b><span>${w.sub}</span>${enCurso ? '<em>Seguir</em>' : !db.dias[f] && w.dia === dsem ? '<em>Toca hoy</em>' : ''}</a>`;
@@ -126,17 +174,20 @@ function pantallaInicio() {
     return `<details class="dia" data-w="${dia.w}"><summary><span class="w"></span><span class="t"><strong>${corta(d)}</strong><span class="muted">${ENTRENOS[dia.w]?.name || 'Entreno'}, ${pl(ex.length, 'ejercicio', 'ejercicios')}</span></span>${ico('ir')}</summary>
     <div class="in">${ex.map(([id, s]) => `<a href="#/e/${id}?w=${dia.w}&d=${d}"><span>${esc(ejercicio(id).name)}</span><span>${maxKg(s) ? kg(maxKg(s)) + ' kg, ' : ''}${nRepes(suma(s))}</span></a>`).join('')}</div></details>`;
   }).join('')}</div>` : ''}
+  ${cta ? `<h2>Tu cuenta</h2><p>${esc(cta.mail)}</p><p class="muted" id="estado"></p><button class="sec full" id="salir">Cerrar sesión</button>` : ''}
   <h2>Copia de seguridad</h2>
-  <p class="muted">Los registros se guardan solo en este móvil. Guarda una copia de vez en cuando.</p>
+  <p class="muted">${cta ? 'Tus registros están en tu cuenta. Si quieres, guarda también una copia en un archivo.' : 'Los registros se guardan solo en este dispositivo. Guarda una copia de vez en cuando.'}</p>
   <div class="dos"><button class="sec" id="exp"${dias.length ? '' : ' disabled'}>Guardar copia</button><button class="sec" id="imp">Recuperar copia</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
   <p class="creditos">Dibujos de <a href="https://github.com/everkinetic/data">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, adaptados. Algunas máquinas son dibujos propios.</p>`;
+  pintarEstado();
+  if (cta) $('#salir').onclick = async ev => { ev.target.disabled = true; await nube.salir(); pintar(!nube.cuenta); };
   $('#exp').onclick = exportar;
   $('#imp').onclick = () => $('#file').click();
   $('#file').onchange = e => importar(e.target.files[0]);
 }
 async function exportar() {
-  const file = new File([JSON.stringify(db)], `gym-${hoy()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify({ ...db, t: undefined })], `gym-${hoy()}.json`, { type: 'application/json' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -150,8 +201,8 @@ async function importar(file) {
   try { d = validar(JSON.parse(await file.text())); } catch { /* no es JSON */ }
   if (!d) return aviso('Ese archivo no es una copia de esta web');
   const n = Object.keys(d.dias).length, tengo = Object.keys(db.dias).length;
-  if (tengo && !confirm(`La copia tiene ${pl(n, 'día', 'días')}. Sustituirá los ${pl(tengo, 'día', 'días')} que hay ahora en este móvil. ¿Seguir?`)) return;
-  const antes = db; db = d;
+  if (tengo && !confirm(`La copia tiene ${pl(n, 'día', 'días')}. Sustituirá los ${pl(tengo, 'día', 'días')} que hay ahora${nube.cuenta ? ', también en tu cuenta' : ''}. ¿Seguir?`)) return;
+  const antes = db; d.t = db.t; db = d;
   if (!guardar()) { db = antes; return; }
   pintar(true); aviso(`Copia recuperada: ${pl(n, 'día', 'días')}`);
 }
@@ -233,7 +284,14 @@ function pantallaEjercicio(id, q) {
     fn();
     if (!guardar()) { db = JSON.parse(copia); return; }
     edit = null; pintar(); scrollTo(0, y);
-    aviso(msg, () => { db = JSON.parse(copia); guardar(); pintar(); });
+    // Deshacer solo toca este ejercicio de este día, por si entretanto ha llegado algo de la nube
+    const viejo = JSON.parse(copia).dias[f];
+    aviso(msg, () => {
+      const dia = db.dias[f] ||= { w: '', ex: {} };
+      if (viejo?.ex[id]) { dia.ex[id] = viejo.ex[id]; dia.w = viejo.w; } else delete dia.ex[id];
+      if (!Object.keys(dia.ex).length) delete db.dias[f];
+      edit = null; guardar(); pintar();
+    });
   };
   $('#ok').onclick = () => {
     const s = { kg: Math.round(val('kg') * 100) / 100, r: val('r') };
@@ -302,11 +360,60 @@ function pantallaNuevo(q) {
     const name = $('#n').value.trim(), m = $('#m').value;
     if (!name) return $('#n').focus();
     let id = viejo?.id;
-    if (viejo) Object.assign(viejo, { name, m }); else { id = 'propio-' + Date.now(); db.propios.push({ id, name, m }); }
+    const actual = db.propios.find(p => p.id === id);
+    if (actual) Object.assign(actual, { name, m }); else if (viejo) db.propios.push({ id, name, m }); else { id = 'propio-' + Date.now(); db.propios.push({ id, name, m }); }
     if (guardar()) location.replace(`#/e/${id}?w=${w}`);
   };
-  if ($('#bor')) $('#bor').onclick = () => { db.propios = db.propios.filter(p => p !== viejo); guardar(); location.replace(`#/w/${w}`); };
+  if ($('#bor')) $('#bor').onclick = () => { db.propios = db.propios.filter(p => p.id !== viejo.id); guardar(); location.replace(`#/w/${w}`); };
 }
 
+/* ---------- Cuenta ---------- */
+function pantallaCuenta() {
+  app.removeAttribute('data-w');
+  const n = Object.keys(db.dias).length;
+  app.innerHTML = cabecera('Tu cuenta', '#/')
+  + `<form class="panel"><label>Mail<input id="mail" type="email" required autocomplete="username" autocapitalize="none" value="${esc(nube.cuenta?.mail || '')}"></label>
+  <label>Contraseña<input id="pass" type="password" required minlength="6" autocomplete="current-password"></label>
+  <p id="err" role="alert"></p>
+  <button class="main">Entrar</button>
+  <button type="button" class="sec full" id="crear">Crear cuenta</button>
+  <button type="button" class="enlace" id="olvido">He olvidado la contraseña</button></form>
+  <p class="muted" style="margin-top:14px">${n && !nube.cuenta ? `Lo que ya has apuntado aquí (${pl(n, 'día', 'días')}) se añadirá a tu cuenta. ` : ''}Solo tienes que entrar una vez en cada dispositivo.</p>`;
+  const form = $('form'), err = $('#err');
+  const hacer = async fn => {
+    const bs = form.querySelectorAll('button');
+    bs.forEach(b => b.disabled = true); err.textContent = '';
+    try { await fn($('#mail').value.trim(), $('#pass').value); }
+    catch (e) { err.textContent = mensaje(e); }
+    bs.forEach(b => b.disabled = false);
+  };
+  const entrar = accion => hacer(async (m, p) => { if (await nube.entrar(accion, m, p)) location.replace('#/'); });
+  form.onsubmit = ev => { ev.preventDefault(); entrar('signInWithPassword'); };
+  $('#crear').onclick = () => { if (form.reportValidity()) entrar('signUp'); };
+  $('#olvido').onclick = () => { if ($('#mail').reportValidity()) hacer(async m => { await nube.recuperar(m); err.textContent = `Si hay una cuenta con ${m}, te llegará un mail para cambiar la contraseña. Mira también en spam.`; }); };
+}
+const ESTADOS = {
+  '': '', subiendo: 'Sincronizando…', ok: 'Todo guardado en tu cuenta.', offline: 'Sin conexión. Se subirá solo cuando vuelva.',
+  error: 'No se ha podido sincronizar. Tus datos siguen guardados aquí y se volverá a intentar.',
+};
+function pintarEstado() { const e = $('#estado'); if (e) e.textContent = nube.cuenta?.caducada ? 'Sesión caducada.' : ESTADOS[nube.estado]; }
+nube.alCambiar = () => { pintarEstado(); if (nube.cuenta?.caducada && !ruta().a && !$('.aviso [href="#/cuenta"]')) pintar(); };
+// Han llegado datos: se repinta sin perder lo que estés escribiendo
+nube.alRecibir = () => {
+  const r = ruta(), y = scrollY;
+  if (r.a === 'nuevo' || r.a === 'cuenta') return;
+  const foco = document.activeElement?.id, v = r.a === 'e' ? ['kg', 'r'].map(i => $('#' + i)?.value) : null;
+  edit = null; pintar();
+  if (v) ['kg', 'r'].forEach((i, n) => { if (v[n] !== undefined) $('#' + i).value = v[n]; });
+  if (foco === 'kg' || foco === 'r') $('#' + foco).focus();
+  scrollTo(0, y);
+};
+// La misma web abierta en otra pestaña
+addEventListener('storage', e => {
+  if (e.key === CLAVE) { db = leer(); guardado = entradas(db); nube.alRecibir(); }
+  if (e.key === CLAVE_CUENTA) location.reload();
+});
+
 pintar();
+nube.sincronizar();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');

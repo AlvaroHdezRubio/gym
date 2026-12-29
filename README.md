@@ -1,9 +1,11 @@
 # Seguimiento GYM
 
 Web para el móvil: eliges entrenamiento (push, pull, pierna o mix), eliges ejercicio y apuntas peso y repes de cada serie.
-Los registros se guardan en el propio móvil (`localStorage`), no se envían a ningún sitio.
+Los registros se guardan en el propio móvil (`localStorage`) y, si entras con tu cuenta, también en Firebase.
 
 - `ejercicios.js`: lista de ejercicios y sugerencias de cada entrenamiento.
+- `nube.js`: cuenta (mail y contraseña) y sincronización. Arriba va la configuración de Firebase.
+- `firestore.rules`: reglas que hay que pegar en Firebase para que cada cuenta vea solo lo suyo.
 - `sw.js`: hace que funcione sin conexión. Al cambiar algo, sube el número de `VERSION`.
 
 ## Créditos
