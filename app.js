@@ -108,6 +108,7 @@ const serie = s => s.kg ? `${kg(s.kg)}\u00a0kg\u00a0×\u00a0${s.r}` : nRepes(s.r
 const ICO = {
   atras: '<path d="M15 5l-7 7 7 7"/>', ir: '<path d="M9 5l7 7-7 7"/>', mas: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M5 12h14"/>',
   papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/>',
   lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
@@ -171,13 +172,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && pi
 
 const cabecera = (titulo, volver, w) => `<header class="top"><a class="back" href="${volver}" aria-label="Volver">${ico('atras')}</a>${w ? '<span class="w"></span>' : ''}<h1>${esc(titulo)}</h1></header>`;
 
+const btnInfo = `<button class="info" aria-label="Cómo funciona" aria-haspopup="dialog">${ico('info')}</button>`;
+const info = $('#info');
+app.addEventListener('click', e => { if (e.target.closest('.info')) { info.showModal(); info.scrollTop = 0; } });
+$('#info-x').onclick = $('#info-ok').onclick = () => info.close();
+info.onclick = e => { if (e.target === info) info.close(); };   // tocar fuera
+addEventListener('hashchange', () => info.close());
+
 /* ---------- Inicio ---------- */
 function pantallaInicio() {
   app.removeAttribute('data-w');
   const f = hoy(), dsem = new Date().getDay(), dias = Object.keys(db.dias).sort().reverse();
   const cta = nube.activa && nube.cuenta;
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  app.innerHTML = `
+  app.innerHTML = `${btnInfo}
   <p class="home-date">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   <h1>¿Qué entrenas hoy?</h1>
   ${nube.activa && (!cta || cta.caducada) ? `<div class="aviso">${cta ? 'Tu sesión ha caducado. Lo que apuntes se guarda aquí y se subirá al entrar.' : 'Entra con tu mail para tener tu histórico en cualquier dispositivo.'}<a class="sec full" href="#/cuenta">Entrar</a></div>` : ''}
@@ -356,7 +364,7 @@ function pantallaCalendario(q) {
   const otro = k => iso(new Date(d1.getFullYear(), d1.getMonth() + k, 1)).slice(0, 7);
   const suyos = Object.keys(db.dias).filter(f => f.startsWith(m));
   const cuenta = w => suyos.filter(f => db.dias[f].w === w).length;
-  app.innerHTML = `<h1>Calendario</h1>
+  app.innerHTML = `${btnInfo}<h1>Calendario</h1>
   <div class="mes"><a class="back" href="#/calendario?m=${otro(-1)}" aria-label="Mes anterior">${ico('atras')}</a>
     <h2>${fmt(uno, { month: 'long', year: 'numeric' })}</h2>
     ${m < act ? `<a class="back" href="#/calendario?m=${otro(1)}" aria-label="Mes siguiente">${ico('ir')}</a>` : '<span class="back"></span>'}</div>
@@ -389,7 +397,7 @@ const barra = P => `<div class="barra" role="img" aria-label="${Math.round((P.lo
 const cuando = s => s.f === hoy() ? 'Hoy' : s.f < hoy() ? 'Pendiente' : fmt(s.f, { weekday: 'long' });
 function pantallaObjetivos() {
   app.removeAttribute('data-w');
-  app.innerHTML = `<h1>Objetivo</h1>
+  app.innerHTML = `${btnInfo}<h1>Objetivo</h1>
   ${db.objetivos.length ? '' : `<p class="intro">Elige un ejercicio y el peso al que quieres llegar, por ejemplo 100 kg en press banca. Te diré qué días hacerlo y con cuántas series, repes y kilos, y lo iré ajustando con lo que apuntes.</p>`}
   ${db.objetivos.map(o => { const P = plan(o, historial(o.id), hoy()), w = wDe(o.id);
     return `<a class="meta" data-w="${w}" href="#/objetivo/${o.id}"><span class="cab"><strong>${esc(ejercicio(o.id).name)}</strong><b class="num">${tituloMeta(o)}</b></span>${barra(P)}<span class="muted">${P.logro ? `Conseguido, ${corta(P.logro.f).toLowerCase()}` : `Próxima, ${P.sig.otra ? 'el ' + corta(P.sig.f) : cuando(P.sig).toLowerCase()}: ${receta(P.sig)}`}</span></a>`; }).join('')}
