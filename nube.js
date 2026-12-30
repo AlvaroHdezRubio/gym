@@ -88,8 +88,8 @@ async function permiso() {
   return ficha.id;
 }
 
-const docDe = clave => clave.startsWith('p/') ? 'propios' : clave.slice(0, 4);
-const valor = ({ s, name, m }) => JSON.stringify([s, name, m]);   // el entrenamiento (w) no cuenta: es de todo el día
+const docDe = clave => clave.startsWith('p/') ? 'propios' : clave.startsWith('o/') ? 'objetivos' : clave.slice(0, 4);
+const valor = ({ s, name, m, o }) => JSON.stringify([s, name, m, o]);   // el entrenamiento (w) no cuenta: es de todo el día
 
 // Baja, mezcla y sube lo que falte
 async function vuelta(mio) {
