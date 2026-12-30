@@ -119,6 +119,8 @@ const ICO = {
   atras: '<path d="M15 5l-7 7 7 7"/>', ir: '<path d="M9 5l7 7-7 7"/>', mas: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M5 12h14"/>',
   papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500h.01"/>',
+  diana: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  copa: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.500c0 3 1.500 5 4 5M16 6h3.500c0 3-1.500 5-4 5M12 14v5M8.500 20h7"/>',
   lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
@@ -199,7 +201,7 @@ function pantallaInicio() {
   <p class="home-date">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   <h1>¿Qué entrenas hoy?</h1>
   ${nube.activa && (!cta || cta.caducada) ? `<div class="aviso">${cta ? 'Tu sesión ha caducado. Lo que apuntes se guarda aquí y se subirá al entrar.' : 'Entra con tu mail para tener tu histórico en cualquier dispositivo.'}<a class="sec full" href="#/cuenta">Entrar</a></div>` : ''}
-  ${db.objetivos.map(o => ({ o, P: plan(o, historial(o.id), f) })).filter(({ P }) => !P.logro && P.hoy && P.hoy.f === f && !P.hoy.hecha)
+  ${db.objetivos.map(o => ({ o, P: plan(o, historial(o.id), f) })).filter(({ o, P }) => !P.logro && P.hoy && !P.hoy.hecha && o.dias.includes(diaSem(f)))
     .map(({ o, P }) => `<a class="toca" href="#/e/${o.id}?w=${db.dias[f]?.w || 'todos'}"><b>${esc(ejercicio(o.id).name)}: ${receta(P.hoy)}</b><span>Hoy te toca por tu objetivo de ${kg(o.kg)} kg</span></a>`).join('')}
   <a class="entreno todos" href="#/w/todos"><b>Todos los ejercicios</b><span>Elige lo que quieras hacer hoy</span>${db.dias[f]?.w === '' ? '<em>Seguir</em>' : ''}</a>
   <h2>Entrenamientos sugeridos</h2>
@@ -379,35 +381,73 @@ function grafico(h, C) {
 }
 
 /* ---------- Calendario ---------- */
+// Lo que ponen los objetivos en cada día: { fecha: [{ o, tipo, s }] }, tipo: sesion, meta, inicial o logro
+function agenda() {
+  const ev = {}, pon = (f, x) => { if (f) (ev[f] ||= []).push(x); };
+  for (const o of db.objetivos) {
+    const P = plan(o, historial(o.id), hoy());
+    if (P.logro) pon(P.logro.f, { o, tipo: 'logro' });
+    else {
+      P.previstas.forEach(s => pon(s.f, { o, tipo: s.f === P.est ? 'meta' : 'sesion', s }));
+      if (P.inicial !== P.est) pon(P.inicial, { o, tipo: 'inicial' });
+    }
+  }
+  return ev;
+}
+const larga = f => fmt(f, { day: 'numeric', month: 'long', year: 'numeric' });
 function pantallaCalendario(q) {
   app.removeAttribute('data-w');
-  const act = hoy().slice(0, 7), m = /^\d{4}-(0[1-9]|1[0-2])$/.test(q.get('m') || '') && q.get('m') <= act ? q.get('m') : act;
+  const act = hoy().slice(0, 7), ev = agenda(), h0 = fecha(hoy());
+  const tope = [iso(new Date(h0.getFullYear() + 1, h0.getMonth(), 1)), ...Object.keys(ev)].sort().pop().slice(0, 7);
+  const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(q.get('m') || '') && q.get('m') <= tope ? q.get('m') : act;
   const uno = `${m}-01`, d1 = fecha(uno), n = new Date(d1.getFullYear(), d1.getMonth() + 1, 0).getDate();
   const otro = k => iso(new Date(d1.getFullYear(), d1.getMonth() + k, 1)).slice(0, 7);
   const suyos = Object.keys(db.dias).filter(f => f.startsWith(m));
+  const evs = Object.keys(ev).filter(f => f.startsWith(m)), hay = (...t) => evs.some(f => ev[f].some(x => t.includes(x.tipo)));
+  const sesiones = evs.flatMap(f => ev[f]).filter(x => x.s).length, NOMBRE = { sesion: 'sesión prevista', meta: 'fecha estimada', inicial: 'fecha inicial', logro: 'objetivo conseguido' };
   const cuenta = w => suyos.filter(f => db.dias[f].w === w).length;
   app.innerHTML = `${btnInfo}<h1>Calendario</h1>
   <div class="mes"><a class="back" href="#/calendario?m=${otro(-1)}" aria-label="Mes anterior">${ico('atras')}</a>
     <h2>${fmt(uno, { month: 'long', year: 'numeric' })}</h2>
-    ${m < act ? `<a class="back" href="#/calendario?m=${otro(1)}" aria-label="Mes siguiente">${ico('ir')}</a>` : '<span class="back"></span>'}</div>
-  <p class="cuantos"><b class="num">${suyos.length}</b> ${suyos.length === 1 ? 'día entrenado' : 'días entrenados'} en ${fmt(uno, { month: 'long' })}</p>
+    ${m < tope ? `<a class="back" href="#/calendario?m=${otro(1)}" aria-label="Mes siguiente">${ico('ir')}</a>` : '<span class="back"></span>'}</div>
+  <p class="cuantos">${m > act ? `<b class="num">${sesiones}</b> ${sesiones === 1 ? 'sesión prevista' : 'sesiones previstas'} en ${fmt(uno, { month: 'long' })}`
+    : `<b class="num">${suyos.length}</b> ${suyos.length === 1 ? 'día entrenado' : 'días entrenados'} en ${fmt(uno, { month: 'long' })}`}</p>
   <div class="cal"><div class="sem" aria-hidden="true">${[...'LMXJVSD'].map(x => `<span>${x}</span>`).join('')}</div>
   <div class="dd">${Array.from({ length: n }, (_, i) => {
-    const f = `${m}-${String(i + 1).padStart(2, '0')}`, dia = db.dias[f], est = i ? '' : ` style="grid-column:${diaSem(f)}"`, c = f === hoy() ? ' class="hoy"' : '';
-    return dia ? `<a href="#/dia/${f}" data-w="${dia.w}"${c}${est} aria-label="${fmt(f, { day: 'numeric', month: 'long' })}: ${nEntreno(dia.w)}">${i + 1}</a>` : `<span${c}${est}>${i + 1}</span>`;
+    const f = `${m}-${String(i + 1).padStart(2, '0')}`, dia = db.dias[f], xs = ev[f] || [], tipos = xs.map(x => x.tipo);
+    const est = i ? '' : ` style="grid-column:${diaSem(f)}"`, meta = tipos.includes('meta');
+    const c = ` class="${f === hoy() ? 'hoy ' : ''}${meta ? 'es-meta ' : ''}"`;
+    const marca = tipos.includes('logro') ? ico('copa') : meta ? ico('diana') : tipos.includes('inicial') ? ico('diana').replace('<svg', '<svg class="gris"')
+      : tipos.includes('sesion') ? `<i data-w="${wDe(xs.find(x => x.s).o.id)}"></i>` : '';
+    if (!dia && !xs.length) return `<span${c}${est}>${i + 1}</span>`;
+    const que = [dia && nEntreno(dia.w), ...xs.map(x => `${NOMBRE[x.tipo]} de ${ejercicio(x.o.id).name}`)].filter(Boolean).join(', ');
+    return `<a href="#/dia/${f}"${dia ? ` data-w="${dia.w}"` : ''}${c.replace('class="', `class="${dia ? 'lleno ' : ''}`)}${est} aria-label="${fmt(f, { day: 'numeric', month: 'long' })}: ${esc(que)}">${i + 1}${marca}</a>`;
   }).join('')}</div></div>
-  <ul class="leyenda">${Object.entries(ENTRENOS).map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('')}<li><i></i>Otro<b class="num">${cuenta('')}</b></li></ul>
-  <p class="muted">${suyos.length ? 'Toca un día para ver qué hiciste.' : 'No hay entrenos apuntados este mes.'}</p>`;
+  <ul class="leyenda">${m > act ? '' : Object.entries(ENTRENOS).map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('') + `<li><i></i>Otro<b class="num">${cuenta('')}</b></li>`}
+    ${hay('sesion') ? '<li><i class="punto"></i>Sesión de tu objetivo</li>' : ''}${hay('meta') ? `<li>${ico('diana')}Fecha estimada</li>` : ''}${hay('inicial') ? `<li>${ico('diana').replace('<svg', '<svg class="gris"')}Fecha inicial</li>` : ''}${hay('logro') ? `<li>${ico('copa')}Conseguido</li>` : ''}</ul>
+  ${m > act && !evs.length ? '<p class="muted">No hay nada previsto este mes. Aquí salen las sesiones y las fechas de tus objetivos.</p>' : m <= act && !suyos.length && !evs.length ? '<p class="muted">No hay entrenos apuntados este mes.</p>' : '<p class="muted">Toca un día marcado para ver el detalle.</p>'}
+  ${m !== act ? '<a class="sec full" href="#/calendario">Volver a este mes</a>' : ''}
+  ${db.objetivos.length ? `<h2>Tus metas</h2><div class="list">${db.objetivos.map(o => { const P = plan(o, historial(o.id), hoy()); return `<a class="linea" href="${P.est ? `#/calendario?m=${P.est.slice(0, 7)}` : `#/objetivo/${o.id}`}"><span><strong>${esc(ejercicio(o.id).name)}, ${tituloMeta(o)}</strong><span class="muted">${P.logro ? 'Conseguido el' : 'Estimado para el'} ${P.est ? larga(P.est) : '…'}</span></span>${ico('ir')}</a>`; }).join('')}</div>` : ''}`;
 }
 function pantallaDia(f) {
   const dia = db.dias[f], volver = `#/calendario?m=${(f || '').slice(0, 7)}`;
-  if (!dia) { app.removeAttribute('data-w'); app.innerHTML = cabecera('Entreno', volver) + '<p>No hay nada apuntado ese día.</p>'; return; }
+  const xs = /^\d{4}-\d\d-\d\d$/.test(f || '') ? agenda()[f] || [] : [];
+  const metas = xs.map(({ o, tipo, s }) => { const n = `${esc(ejercicio(o.id).name)}, ${tituloMeta(o)}`;
+    return `<a class="linea" data-w="${wDe(o.id)}" href="#/objetivo/${o.id}"><span>${tipo === 'sesion' ? `<strong>${esc(ejercicio(o.id).name)}</strong><b class="num">${receta(s)}</b><span class="muted">Sesión prevista para tu objetivo de ${tituloMeta(o)}</span>`
+      : `<strong>${n}</strong><span class="muted">${{ meta: 'Este día podrías conseguirlo, si completas las sesiones.', inicial: 'Fecha que se calculó al crear el objetivo.', logro: '¡Objetivo conseguido este día!' }[tipo]}</span>`}</span>${ico('ir')}</a>`; }).join('');
+  if (!dia) {
+    app.removeAttribute('data-w');
+    app.innerHTML = cabecera(xs.length ? xs.some(x => x.tipo === 'meta') ? 'Día de la meta' : 'Previsto' : 'Entreno', volver)
+      + (xs.length ? `<p class="sub">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="list">${metas}</div>${xs.some(x => x.s) && f > hoy() ? '<p class="muted" style="margin-top:12px">Los pesos son una previsión: se ajustan con lo que vayas apuntando.</p>' : ''}` : '<p>No hay nada apuntado ese día.</p>');
+    return;
+  }
   if (dia.w) app.dataset.w = dia.w; else app.removeAttribute('data-w');
   const ex = Object.entries(dia.ex), de = c => ex.filter(([id]) => esCardio(ejercicio(id)) === c).flatMap(([, s]) => s), sets = de(false), min = suma(de(true));
   const cifra = (n, s, p) => n ? `<span><b class="num">${n}</b> ${n === 1 ? s : p}</span>` : '';
   app.innerHTML = cabecera(nEntreno(dia.w), volver, !!dia.w)
   + `<p class="sub">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
   <p class="cifras">${cifra(ex.length, 'ejercicio', 'ejercicios')}${cifra(sets.length, 'serie', 'series')}${cifra(suma(sets), 'rep', 'repes')}${cifra(min, 'min de cardio', 'min de cardio')}</p>
+  ${metas ? `<div class="list" style="margin-bottom:12px">${metas}</div>` : ''}
   <div class="list">${ex.map(([id, s]) => { const e = ejercicio(id); return `<a class="row" href="#/e/${id}?w=${dia.w}&d=${f}&v=dia/${f}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${esCardio(e) ? `<span class="sets"><i>${enBreve(e, s)}</i></span>` : `<span class="sets">${s.map(x => `<i>${x.kg ? `${kg(x.kg)} × ${x.r}` : x.r}</i>`).join('')}</span><span class="last">${maxKg(s) ? 'máx. ' : ''}${enBreve(e, s)}</span>`}</span>${ico('ir')}</a>`; }).join('')}</div>`;
 }
 
@@ -418,30 +458,37 @@ const wDe = id => Object.keys(ENTRENOS).find(w => ENTRENOS[w].sugeridos.includes
 const tituloMeta = o => `${kg(o.kg)} kg${o.r > 1 ? ` × ${o.r}` : ''}`;
 const barra = P => `<div class="barra" role="img" aria-label="${Math.round((P.logro ? 1 : P.avance) * 100)} % del camino"><i style="width:${(P.logro ? 1 : P.avance) * 100}%"></i></div>`;
 const cuando = s => s.f === hoy() ? 'Hoy' : s.f < hoy() ? 'Pendiente' : fmt(s.f, { weekday: 'long' });
+// Compara la fecha de ahora con la que se calculó al empezar
+function ritmo(P) {
+  const d = P.inicial && P.est ? entre(P.est, P.inicial) : 0, n = Math.abs(d), t = n < 7 ? pl(n, 'día', 'días') : pl(Math.round(n / 7), 'semana', 'semanas');
+  if (P.logro) return `<b>¡Conseguido!</b> ${d > 0 ? `Lo has hecho ${t} antes de lo previsto. ` : ''}Ponte uno nuevo cuando quieras.`;
+  if (!P.est) return 'Todavía queda muy lejos para calcular una fecha.';
+  const q = entre(hoy(), P.est), faltan = q ? `${q === 1 ? 'Falta' : 'Faltan'} <b>${pl(q, 'día', 'días')}</b>. ` : '<b>Hoy es el día.</b> ';
+  return faltan + (d > 0 ? `¡Vas ${t} por delante!` : d < 0 ? `Se ha movido ${t}. Cada sesión fuerte que completes evita que se aleje más.` : 'Vas justo en fecha: sigue así.');
+}
 function pantallaObjetivos() {
   app.removeAttribute('data-w');
   app.innerHTML = `${btnInfo}<h1>Objetivo</h1>
   ${db.objetivos.length ? '' : `<p class="intro">Elige un ejercicio y el peso al que quieres llegar, por ejemplo 100 kg en press banca. Te diré qué días hacerlo y con cuántas series, repes y kilos, y lo iré ajustando con lo que apuntes.</p>`}
   ${db.objetivos.map(o => { const P = plan(o, historial(o.id), hoy()), w = wDe(o.id);
-    return `<a class="meta" data-w="${w}" href="#/objetivo/${o.id}"><span class="cab"><strong>${esc(ejercicio(o.id).name)}</strong><b class="num">${tituloMeta(o)}</b></span>${barra(P)}<span class="muted">${P.logro ? `Conseguido, ${corta(P.logro.f).toLowerCase()}` : `Próxima, ${P.sig.otra ? 'el ' + corta(P.sig.f) : cuando(P.sig).toLowerCase()}: ${receta(P.sig)}`}</span></a>`; }).join('')}
+    return `<a class="meta" data-w="${w}" href="#/objetivo/${o.id}"><span class="cab"><strong>${esc(ejercicio(o.id).name)}</strong><b class="num">${tituloMeta(o)}</b></span>${barra(P)}<span class="muted">${P.logro ? `Conseguido, ${corta(P.logro.f).toLowerCase()}` : `${P.est ? `Meta: ${larga(P.est)}<br>` : ''}Próxima, ${P.sig.otra ? 'el ' + corta(P.sig.f) : cuando(P.sig).toLowerCase()}: ${receta(P.sig)}`}</span></a>`; }).join('')}
   <a class="main como" href="#/meta">${db.objetivos.length ? 'Añadir otro objetivo' : 'Poner un objetivo'}</a>`;
 }
 function pantallaObjetivo(id) {
   const o = db.objetivos.find(x => x.id === id), e = ejercicio(id), w = wDe(id);
   if (!o) { app.innerHTML = cabecera('Objetivo', '#/objetivo') + '<p>Ese objetivo ya no está.</p>'; return; }
   if (ENTRENOS[w]) app.dataset.w = w; else app.removeAttribute('data-w');
-  const P = plan(o, historial(id), hoy()), F = FASES[P.fase], lejos = P.semanas > 30;
+  const P = plan(o, historial(id), hoy()), F = FASES[P.fase], lejos = !P.logro && P.semanas > 30;
   app.innerHTML = cabecera(e.name, '#/objetivo')
   + `<section class="panel"><div class="de"><span><small>Máximo estimado</small><b class="num">${kg(Math.round(P.real))} kg</b></span><span><small>Objetivo</small><b class="num">${tituloMeta(o)}</b></span></div>${barra(P)}
-  <p>${P.logro ? `<b>Conseguido, ${corta(P.logro.f).toLowerCase()}.</b> Ponte uno nuevo cuando quieras.`
-    : P.fase === 'intento' ? 'Ya estás listo para intentarlo.'
-    : lejos ? `Está a más de 7 meses. Te irá mejor con un paso intermedio, por ejemplo <b>${kg(redondo(P.max * 1.15 / (rm(o) / o.kg)))} kg</b>.`
-    : `Unas <b>${P.semanas} semanas</b> si completas las sesiones.`}</p></section>
+  ${P.est ? `<div class="fechas"><span><small>Fecha inicial</small><b>${P.inicial ? larga(P.inicial) : '–'}</b></span><span><small>${P.logro ? 'Conseguido' : 'Fecha estimada ahora'}</small><b>${larga(P.est)}</b></span></div>` : ''}
+  <p>${ritmo(P)}${lejos ? ` Está lejos: te irá mejor con un paso intermedio, por ejemplo <b>${kg(redondo(P.max * 1.15 / (rm(o) / o.kg)))} kg</b>.` : ''}</p>
+  ${P.est ? `<a class="enlace-izq" href="#/calendario?m=${P.est.slice(0, 7)}">Ver en el calendario</a>` : ''}</section>
   ${P.logro ? '' : `<h2>${P.baja ? 'Semana de descarga' : F[0]}</h2><p class="muted">${P.baja ? 'Menos peso y menos series para recuperar y seguir subiendo.' : F[1]}</p>
   <div class="list" style="margin-top:10px">${P.ses.map((s, i) => `<div class="ses${s.hecha ? ' hecha' : ''}"><span class="cab"><span>${!s.hecha ? cuando(s) : s.hecha.f === hoy() && s.hecha.sets.length < s.n ? 'Hoy, en marcha' : `Hecha, ${corta(s.hecha.f).toLowerCase()}`}</span><small>${s.intento ? 'Intento' : ['Fuerte', 'Ligera', 'Media'][i]}</small></span>
     <b class="num">${s.hecha ? s.hecha.sets.map(serie).join(', ') : receta(s)}</b>${s.hecha ? '' : `<span class="muted">Calienta antes: ${calentar(s)}</span>`}</div>`).join('')}</div>
   ${P.sig.otra ? `<p class="muted" style="margin-top:10px">Esta semana ya has cumplido. La próxima, ${corta(P.sig.f)}.</p>` : `<a class="main como" href="#/e/${id}?w=${db.dias[hoy()]?.w || 'todos'}&v=objetivo/${id}">Apuntar series</a>`}
-  <h2>Cómo funciona</h2><p class="muted">Haz las sesiones en orden, aunque cambies de día. Si completas la fuerte, la semana siguiente sube un poco; si no, se repite. Descansa 2 o 3 minutos entre series fuertes. Es orientativo: si pierdes la técnica o algo te duele, baja el peso o para.</p>`}
+  <h2>Cómo funciona</h2><p class="muted">La fecha estimada supone que completas todas las sesiones: se acerca si levantas más de lo previsto y se aleja si te saltas semanas o no llegas. Haz las sesiones en orden, aunque cambies de día. Si completas la fuerte, la semana siguiente sube un poco; si no, se repite. Descansa 2 o 3 minutos entre series fuertes. Es orientativo: si pierdes la técnica o algo te duele, baja el peso o para.</p>`}
   <div class="dos" style="margin-top:24px"><a class="sec como" href="#/meta?id=${id}">Cambiar</a><button class="sec" id="quitar">Quitar objetivo</button></div>`;
   $('#quitar').onclick = () => {
     if (!confirm(`¿Quitar el objetivo de ${e.name}? Tus registros no se borran.`)) return;
