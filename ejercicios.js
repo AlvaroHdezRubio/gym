@@ -2,10 +2,12 @@
 // El id no se cambia nunca: los registros guardados lo usan.
 const EJERCICIOS = [
   ['press-banca', 'Press banca', 'Pecho', 'png'],
-  ['press-banca-maquina', 'Press de pecho plano en máquina', 'Pecho', 'png'],
+  ['press-banca-maquina', 'Press de pecho en máquina', 'Pecho', 'png'],
   ['plano-mancuernas', 'Press plano con mancuernas', 'Pecho', 'png'],
+  ['convergente-plano', 'Press plano en máquina convergente', 'Pecho', 'svg'],
   ['inclinado-mancuernas', 'Press inclinado con mancuernas', 'Pecho superior', 'png'],
   ['inclinado-multipower', 'Press inclinado en multipower', 'Pecho superior', 'png'],
+  ['convergente-inclinado', 'Press inclinado en máquina convergente', 'Pecho superior', 'svg'],
   ['aperturas-maquina', 'Aperturas en máquina', 'Pecho', 'svg'],
   ['aperturas-polea', 'Cruce de poleas', 'Pecho', 'png'],
   ['press-hombro-maquina', 'Press de hombro en máquina', 'Hombro', 'svg'],
