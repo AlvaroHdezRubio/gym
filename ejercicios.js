@@ -39,6 +39,16 @@ const EJERCICIOS = [
   ['abductor', 'Máquina de abductores', 'Glúteo (abductor)', 'png'],
   ['aductor', 'Máquina de aductores', 'Aductor', 'png'],
   ['gemelo', 'Elevación de gemelos de pie', 'Gemelo', 'png'],
+  ['rueda-abdominal', 'Rueda abdominal', 'Abdomen', 'svg', true],
+  ['elevacion-piernas', 'Elevación de piernas', 'Abdomen', 'png', true],
+  ['crunch', 'Crunch abdominal', 'Abdomen', 'png', true],
+  ['crunch-polea', 'Crunch en polea', 'Abdomen', 'png', true],
+  ['oblicuos-banco', 'Oblicuos en banco romano', 'Abdomen (oblicuos)', 'svg', true],
+  ['cinta', 'Cinta de correr', 'Cardio', 'svg'],
+  ['bicicleta', 'Bicicleta estática', 'Cardio', 'svg'],
+  ['eliptica', 'Elíptica', 'Cardio', 'svg'],
+  ['remo-ergometro', 'Máquina de remo', 'Cardio', 'svg'],
+  ['escaladora', 'Escaladora', 'Cardio', 'svg'],
 ].map(([id, name, m, ext, corporal]) => ({ id, name, m, ext, corporal: !!corporal }));
 
 // Ya no se ofrecen, pero si hay registros antiguos se siguen viendo con su nombre
@@ -47,7 +57,7 @@ const RETIRADOS = [
   { id: 'remo-bajo', name: 'Remo bajo en máquina', m: 'Espalda' },
 ];
 
-const GRUPOS = ['Pecho', 'Hombro', 'Tríceps', 'Espalda', 'Bíceps', 'Pierna'];
+const GRUPOS = ['Pecho', 'Hombro', 'Tríceps', 'Espalda', 'Bíceps', 'Pierna', 'Abdomen', 'Cardio'];
 
 // dia: 1 = lunes. sugeridos: lo que se propone al elegir ese entrenamiento.
 const ENTRENOS = {

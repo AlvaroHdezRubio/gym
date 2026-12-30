@@ -4,7 +4,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Datos ----------
-   db.dias['2026-12-29'] = { w: 'pull', ex: { dominadas: [{ kg: 0, r: 10 }, …] } } */
+   db.dias['2026-12-29'] = { w: 'pull', ex: { dominadas: [{ kg: 0, r: 10 }, …] } }
+   w vacío = día sin entrenamiento elegido («Otro»).
+   En cardio, r son los minutos y kg es 0. */
 let db = leer();
 let guardado = entradas(db);   // lo último guardado, para saber qué ha cambiado
 function vacia() { return { v: 1, dias: {}, propios: [], objetivos: [], t: {} }; }
@@ -100,11 +102,19 @@ function corta(f) {
 }
 const kg = n => n.toLocaleString('es-ES', { maximumFractionDigits: 2, useGrouping: false });
 const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const esCardio = e => e.m === 'Cardio';
+// En abdomen solo se apuntan repes, salvo los que llevan peso
+const conCarga = e => !esCardio(e) && (e.id === 'oblicuos-banco' || !e.m.startsWith('Abdomen'));
+const nEntreno = w => ENTRENOS[w]?.name || 'Otro';
 const nSeries = n => pl(n, 'serie', 'series');
 const nRepes = n => pl(n, 'rep', 'repes');
+const nTramos = n => pl(n, 'tramo', 'tramos');
 const suma = sets => sets.reduce((t, s) => t + s.r, 0);
 const maxKg = sets => Math.max(...sets.map(s => s.kg));
 const serie = s => s.kg ? `${kg(s.kg)}\u00a0kg\u00a0×\u00a0${s.r}` : nRepes(s.r);
+const tramo = s => `${s.r}\u00a0min`;
+// Resumen de un ejercicio en un día: «62,5 kg, 29 repes» o «30 min»
+const enBreve = (e, sets) => esCardio(e) ? tramo({ r: suma(sets) }) : `${maxKg(sets) ? kg(maxKg(sets)) + ' kg, ' : ''}${nRepes(suma(sets))}`;
 const ICO = {
   atras: '<path d="M15 5l-7 7 7 7"/>', ir: '<path d="M9 5l7 7-7 7"/>', mas: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M5 12h14"/>',
   papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
@@ -190,17 +200,18 @@ function pantallaInicio() {
   <h1>¿Qué entrenas hoy?</h1>
   ${nube.activa && (!cta || cta.caducada) ? `<div class="aviso">${cta ? 'Tu sesión ha caducado. Lo que apuntes se guarda aquí y se subirá al entrar.' : 'Entra con tu mail para tener tu histórico en cualquier dispositivo.'}<a class="sec full" href="#/cuenta">Entrar</a></div>` : ''}
   ${db.objetivos.map(o => ({ o, P: plan(o, historial(o.id), f) })).filter(({ P }) => !P.logro && P.hoy && P.hoy.f === f && !P.hoy.hecha)
-    .map(({ o, P }) => `<a class="toca" href="#/e/${o.id}?w=${wDe(o.id)}"><b>${esc(ejercicio(o.id).name)}: ${receta(P.hoy)}</b><span>Hoy te toca por tu objetivo de ${kg(o.kg)} kg</span></a>`).join('')}
+    .map(({ o, P }) => `<a class="toca" href="#/e/${o.id}?w=${db.dias[f]?.w || 'todos'}"><b>${esc(ejercicio(o.id).name)}: ${receta(P.hoy)}</b><span>Hoy te toca por tu objetivo de ${kg(o.kg)} kg</span></a>`).join('')}
+  <a class="entreno todos" href="#/w/todos"><b>Todos los ejercicios</b><span>Elige lo que quieras hacer hoy</span>${db.dias[f]?.w === '' ? '<em>Seguir</em>' : ''}</a>
+  <h2>Entrenamientos sugeridos</h2>
   <nav class="entrenos">${Object.entries(ENTRENOS).map(([id, w]) => {
     const enCurso = db.dias[f]?.w === id;
     return `<a class="entreno" data-w="${id}" href="#/w/${id}"><b>${w.name}</b><span>${w.sub}</span>${enCurso ? '<em>Seguir</em>' : !db.dias[f] && w.dia === dsem ? '<em>Toca hoy</em>' : ''}</a>`;
   }).join('')}</nav>
-  <a class="sec full" href="#/w/todos">Ver todos los ejercicios</a>
   ${instalada ? '' : `<p class="aviso">Pon la web en la pantalla de inicio y ábrela siempre desde ese icono: funciona sin cobertura y tus registros quedan ahí. En iPhone: Compartir, «Añadir a pantalla de inicio». En Android: menú ⋮, «Instalar aplicación».</p>`}
   ${dias.length ? `<h2>Últimos entrenos</h2><div class="list">${dias.slice(0, 20).map(d => {
     const dia = db.dias[d], ex = Object.entries(dia.ex);
-    return `<details class="dia" data-w="${dia.w}"><summary><span class="w"></span><span class="t"><strong>${corta(d)}</strong><span class="muted">${ENTRENOS[dia.w]?.name || 'Entreno'}, ${pl(ex.length, 'ejercicio', 'ejercicios')}</span></span>${ico('ir')}</summary>
-    <div class="in">${ex.map(([id, s]) => `<a href="#/e/${id}?w=${dia.w}&d=${d}"><span>${esc(ejercicio(id).name)}</span><span>${maxKg(s) ? kg(maxKg(s)) + ' kg, ' : ''}${nRepes(suma(s))}</span></a>`).join('')}</div></details>`;
+    return `<details class="dia" data-w="${dia.w}"><summary><span class="w"></span><span class="t"><strong>${corta(d)}</strong><span class="muted">${nEntreno(dia.w)}, ${pl(ex.length, 'ejercicio', 'ejercicios')}</span></span>${ico('ir')}</summary>
+    <div class="in">${ex.map(([id, s]) => `<a href="#/e/${id}?w=${dia.w}&d=${d}"><span>${esc(ejercicio(id).name)}</span><span>${enBreve(ejercicio(id), s)}</span></a>`).join('')}</div></details>`;
   }).join('')}</div>` : ''}
   ${cta ? `<h2>Tu cuenta</h2><p>${esc(cta.mail)}</p><p class="muted" id="estado"></p><button class="sec full" id="salir">Cerrar sesión</button>` : ''}
   <p class="creditos">Dibujos de <a href="https://github.com/everkinetic/data">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, adaptados. Algunas máquinas son dibujos propios.</p>`;
@@ -211,14 +222,14 @@ function pantallaInicio() {
 /* ---------- Entreno: elegir ejercicio ---------- */
 function fila(e, w) {
   const h = historial(e.id), dia = h[0]?.f === hoy() ? h[0] : null;
-  const info = dia ? `<span class="last ok">Hoy: ${nSeries(dia.sets.length)}, ${nRepes(suma(dia.sets))}</span>`
-    : h[0] ? `<span class="last">${corta(h[0].f)}: ${maxKg(h[0].sets) ? kg(maxKg(h[0].sets)) + ' kg, ' : ''}${nRepes(suma(h[0].sets))}</span>` : '';
+  const info = dia ? `<span class="last ok">Hoy: ${esCardio(e) ? '' : nSeries(dia.sets.length) + ', '}${esCardio(e) ? enBreve(e, dia.sets) : nRepes(suma(dia.sets))}</span>`
+    : h[0] ? `<span class="last">${corta(h[0].f)}: ${enBreve(e, h[0].sets)}</span>` : '';
   return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
 }
 function pantallaEntreno(w) {
   const W = ENTRENOS[w];
   if (W) app.dataset.w = w; else { app.removeAttribute('data-w'); w = 'todos'; }
-  const deHoy = W ? Object.keys(db.dias[hoy()]?.ex || {}) : [];
+  const deHoy = Object.keys(db.dias[hoy()]?.ex || {});
   let sug = [];
   if (W) {
     // Lo sugerido, más lo que hayas hecho por tu cuenta en los 3 últimos entrenos de este tipo
@@ -229,11 +240,16 @@ function pantallaEntreno(w) {
   const resto = todos().filter(e => !deHoy.includes(e.id) && !sug.includes(e.id));
   const lista = ids => `<div class="list">${ids.map(id => fila(ejercicio(id), w)).join('')}</div>`;
   app.innerHTML = cabecera(W ? W.name : 'Todos los ejercicios', '#/', !!W)
+    + (W ? '' : `<nav class="saltos" aria-label="Ir a un grupo">${GRUPOS.map((g, i) => `<button data-g="${i}">${g}</button>`).join('')}</nav>`)
     + (deHoy.length ? `<h2>Hechos hoy</h2>${lista(deHoy)}` : '')
     + (sug.length ? `<h2>Sugeridos</h2>${lista(sug)}` : '')
     + (W && resto.length ? '<h2>Otros ejercicios</h2><p class="muted">También puedes hacer cualquiera de estos.</p>' : '')
-    + GRUPOS.map(g => { const l = resto.filter(e => grupo(e) === g); return l.length ? `<h2>${g}</h2>${lista(l.map(e => e.id))}` : ''; }).join('')
+    + GRUPOS.map((g, i) => { const l = resto.filter(e => grupo(e) === g); return l.length ? `<h2 id="g${i}">${g}</h2>${lista(l.map(e => e.id))}` : ''; }).join('')
     + `<a class="sec full" style="margin-top:24px" href="#/nuevo?w=${w}">Añadir un ejercicio nuevo</a>`;
+  app.querySelectorAll('.saltos button').forEach(b => {
+    const h = $('#g' + b.dataset.g);
+    if (h) b.onclick = () => h.scrollIntoView(); else b.disabled = true;
+  });
 }
 
 /* ---------- Ejercicio: anotar e historial ---------- */
@@ -245,26 +261,27 @@ function pantallaEjercicio(id, q) {
   if (edit !== null && !sets[edit]) edit = null;
   const meta = f === hoy() && db.objetivos.find(o => o.id === id), P = meta && plan(meta, h, f), toca = P && !P.logro && P.hoy;
   const base = edit !== null ? sets[edit] : sets.at(-1) || toca || antes?.sets[0] || { kg: e.corporal ? 0 : 20, r: 10 };
-  const propio = db.propios.includes(e);
+  const propio = db.propios.includes(e), C = esCardio(e), K = conCarga(e), uno = C ? 'Tramo' : 'Serie', nUnos = C ? nTramos : nSeries, txt = C ? tramo : serie;
+  const b0 = C && edit === null && !sets.length ? antes?.sets[0] || { kg: 0, r: 20 } : base;
+  const control = (i, paso, valor, etiqueta, u) => `<div class="ctl"><button data-d="-${paso}" data-i="${i}" aria-label="Quitar ${kg(paso)} ${etiqueta}">${ico('menos')}</button><label><input class="kg" id="${i}" inputmode="${i === 'kg' ? 'decimal' : 'numeric'}" autocomplete="off" maxlength="${i === 'kg' ? 6 : 3}" aria-label="${etiqueta}" value="${kg(valor)}"><span>${u}</span></label><button data-d="${paso}" data-i="${i}" aria-label="Añadir ${kg(paso)} ${etiqueta}">${ico('mas')}</button></div>`;
 
   app.innerHTML = cabecera(e.name, volverDe(q) ? volverDe(q) : q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
   + `<section class="ficha"><div class="figs">${e.ext ? figura(e, 1) + figura(e, 2) : figura(e)}</div>
-    <dl><div><dt>Músculo</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
+    <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
   ${toca ? `<a class="toca" href="#/objetivo/${id}"><b>Hoy: ${receta(toca)}</b><span>${toca.intento ? 'Intento de tu objetivo. ' : ''}Calienta antes: ${calentar(toca)}</span></a>` : ''}
   <section class="panel">
-    <h2>Serie ${edit !== null ? edit + 1 : sets.length + 1}${edit !== null ? '<small>Corrigiendo</small>' : e.corporal ? '<small>0 kg = solo tu peso</small>' : ''}</h2>
-    <div class="ctl"><button data-d="-2.5" data-i="kg" aria-label="Quitar 2,5 kg">${ico('menos')}</button><label><input class="kg" id="kg" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="Peso en kilos" value="${kg(base.kg)}"><span>kg</span></label><button data-d="2.5" data-i="kg" aria-label="Añadir 2,5 kg">${ico('mas')}</button></div>
-    <div class="ctl"><button data-d="-1" data-i="r" aria-label="Quitar una repetición">${ico('menos')}</button><label><input id="r" class="kg" inputmode="numeric" autocomplete="off" maxlength="3" aria-label="Repeticiones" value="${base.r}"><span>repes</span></label><button data-d="1" data-i="r" aria-label="Añadir una repetición">${ico('mas')}</button></div>
-    <button class="main" id="ok">${edit !== null ? 'Guardar cambio' : `Guardar serie ${sets.length + 1}`}</button>
-    ${edit !== null ? '<div class="dos"><button class="sec" id="no">Cancelar</button><button class="sec" id="del">Borrar serie</button></div>' : ''}
-    ${sets.length ? `<ol class="series">${sets.map((s, i) => `<li><button data-s="${i}" class="${i === edit ? 'on' : ''}" aria-label="Corregir serie ${i + 1}: ${serie(s)}"><small>Serie ${i + 1}</small><span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>${ico('lapiz')}</button></li>`).join('')}</ol>
-    <p class="total"><span>Total, ${nSeries(sets.length)}</span><span><b class="num">${suma(sets)}</b> repes</span></p>` : ''}
-    ${antes ? `<p class="ultima"><b>Última vez, ${corta(antes.f)}:</b> ${antes.sets.map(serie).join(', ')}</p>` : ''}
+    <h2>${uno} ${edit !== null ? edit + 1 : sets.length + 1}${edit !== null ? '<small>Corrigiendo</small>' : K && e.corporal ? '<small>0 kg = solo tu peso</small>' : ''}</h2>
+    ${K ? control('kg', 2.5, b0.kg, 'kilos', 'kg') : ''}${C ? control('r', 5, b0.r, 'minutos', 'min') : control('r', 1, b0.r, 'repeticiones', 'repes')}
+    <button class="main" id="ok">${edit !== null ? 'Guardar cambio' : `Guardar ${uno.toLowerCase()} ${sets.length + 1}`}</button>
+    ${edit !== null ? '<div class="dos"><button class="sec" id="no">Cancelar</button><button class="sec" id="del">Borrar ${uno.toLowerCase()}</button></div>' : ''}
+    ${sets.length ? `<ol class="series">${sets.map((s, i) => `<li><button data-s="${i}" class="${i === edit ? 'on' : ''}" aria-label="Corregir ${uno.toLowerCase()} ${i + 1}: ${txt(s)}"><small>${uno} ${i + 1}</small>${!K ? `<span><b>${s.r}</b> <small>${C ? 'min' : 'repes'}</small></span><span></span>` : `<span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>`}${ico('lapiz')}</button></li>`).join('')}</ol>
+    <p class="total"><span>Total, ${nUnos(sets.length)}</span><span><b class="num">${suma(sets)}</b> ${C ? 'min' : 'repes'}</span></p>` : ''}
+    ${antes ? `<p class="ultima"><b>Última vez, ${corta(antes.f)}:</b> ${antes.sets.map(txt).join(', ')}</p>` : ''}
   </section>
   <h2>Historial</h2>
-  ${h.length ? resumen(h) + `<div class="list dias">${h.map(x => `<div class="reg"><button class="dia" data-f="${x.f}"><span class="cab"><span>${corta(x.f)}</span><b>${maxKg(x.sets) ? `máx. ${kg(maxKg(x.sets))} kg` : 'Peso corporal'}</b></span>
-    <span class="sets">${x.sets.map(s => `<i>${s.kg ? `${kg(s.kg)} × ${s.r}` : s.r}</i>`).join('')}</span><span class="muted">${nSeries(x.sets.length)}, ${suma(x.sets)} repes en total</span></button><button class="borrar" data-b="${x.f}" aria-label="Borrar el registro: ${corta(x.f)}">${ico('papelera')}</button></div>`).join('')}</div>`
-    : '<p class="muted">Aquí verás cada día que hagas este ejercicio, con tu peso máximo y tus repes.</p>'}
+  ${h.length ? resumen(h, C, K) + `<div class="list dias">${h.map(x => `<div class="reg"><button class="dia" data-f="${x.f}"><span class="cab"><span>${corta(x.f)}</span><b>${C ? `${suma(x.sets)} min` : !K ? nRepes(suma(x.sets)) : maxKg(x.sets) ? `máx. ${kg(maxKg(x.sets))} kg` : 'Peso corporal'}</b></span>
+    ${C ? `<span class="muted">${nTramos(x.sets.length)}</span>` : `<span class="sets">${x.sets.map(s => `<i>${s.kg ? `${kg(s.kg)} × ${s.r}` : s.r}</i>`).join('')}</span><span class="muted">${nSeries(x.sets.length)}${K ? `, ${suma(x.sets)} repes en total` : ''}</span>`}</button><button class="borrar" data-b="${x.f}" aria-label="Borrar el registro: ${corta(x.f)}">${ico('papelera')}</button></div>`).join('')}</div>`
+    : `<p class="muted">Aquí verás cada día que hagas este ejercicio, con ${C ? 'tus minutos' : K ? 'tu peso máximo y tus repes' : 'tus repes'}.</p>`}
   ${propio ? `<a class="sec full" href="#/nuevo?w=${w}&id=${id}">Cambiar nombre o músculo</a>` : ''}`;
 
   const irA = d => { const n = `#/e/${id}?w=${w}${d === hoy() ? '' : `&d=${d}`}${volverDe(q) ? `&v=${q.get('v')}` : ''}`; edit = null; if (n === location.hash) pintar(); else { history.replaceState(null, '', n); rutaActual = n; pintar(); } scrollTo(0, 0); };
@@ -298,24 +315,24 @@ function pantallaEjercicio(id, q) {
   };
   app.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
     const d = b.dataset.b, n = db.dias[d]?.ex[id]?.length;
-    if (!n || !confirm(`¿Borrar ${e.name}, ${corta(d).toLowerCase()} (${nSeries(n)})?`)) return;
+    if (!n || !confirm(`¿Borrar ${e.name}, ${corta(d).toLowerCase()} (${nUnos(n)})?`)) return;
     cambiar(() => {
       delete db.dias[d].ex[id];
       if (!Object.keys(db.dias[d].ex).length) delete db.dias[d];
     }, 'Registro borrado', d);
   });
   $('#ok').onclick = () => {
-    const s = { kg: Math.round(val('kg') * 100) / 100, r: val('r') };
+    const s = { kg: Math.round((K ? val('kg') : 0) * 100) / 100, r: val('r') };
     if (!(s.kg >= 0 && s.kg < 1000)) { aviso('Revisa el peso: tiene que ser un número'); return $('#kg').focus(); }
-    if (!(Number.isInteger(s.r) && s.r > 0)) { aviso('Revisa las repes: tiene que ser un número entero'); return $('#r').focus(); }
+    if (!(Number.isInteger(s.r) && s.r > 0)) { aviso(C ? 'Revisa los minutos: tienen que ser un número entero' : 'Revisa las repes: tiene que ser un número entero'); return $('#r').focus(); }
     const tope = Math.max(-1, ...h.flatMap(x => x.f === f ? [] : x.sets.map(t => t.kg))), deHoy = sets.length ? maxKg(sets) : -1;
-    const record = tope >= 0 && s.kg > tope && s.kg > deHoy;
+    const record = K && tope >= 0 && s.kg > tope && s.kg > deHoy;
     const n = edit !== null ? edit : sets.length;
     cambiar(() => {
       const dia = db.dias[f] ||= { w: W ? w : '', ex: {} };
       if (W && !q.get('d')) dia.w = w;
       (dia.ex[id] ||= [])[n] = s;
-    }, record ? `Nuevo peso máximo: ${kg(s.kg)} kg` : `Serie ${n + 1} guardada: ${serie(s)}`);
+    }, record ? `Nuevo peso máximo: ${kg(s.kg)} kg` : C ? `Guardado: ${tramo(s)}` : `Serie ${n + 1} guardada: ${serie(s)}`);
     navigator.storage?.persist?.();
   };
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { edit = +b.dataset.s; pintar(); $('.panel').scrollIntoView({ block: 'start' }); });
@@ -325,26 +342,31 @@ function pantallaEjercicio(id, q) {
       const ex = db.dias[f].ex; ex[id].splice(edit, 1);
       if (!ex[id].length) delete ex[id];
       if (!Object.keys(ex).length) delete db.dias[f];
-    }, 'Serie borrada');
+    }, `${uno} borrad${C ? 'o' : 'a'}`);
   }
-  grafico(h);
+  grafico(h, C);
 }
-function resumen(h) {
+function resumen(h, C, K) {
+  const graf = h.length > 1 ? '<div class="graf"></div>' : '', top = h.reduce((a, x) => suma(x.sets) > suma(a.sets) ? x : a);
+  if (C) return `<dl class="resumen"><div><dt>Más tiempo en un día</dt><dd>${suma(top.sets)} <small>min</small></dd><p>${corta(top.f)}</p></div>
+    <div><dt>En total</dt><dd>${suma(h.flatMap(x => x.sets))} <small>min</small></dd><p>${pl(h.length, 'día', 'días')}</p></div></dl>${graf}`;
   const all = h.flatMap(x => x.sets.map(s => ({ ...s, f: x.f })));
   const pk = all.reduce((a, s) => s.kg > a.kg || (s.kg === a.kg && s.r > a.r) ? s : a);
   const pr = all.reduce((a, s) => s.r > a.r || (s.r === a.r && s.kg > a.kg) ? s : a);
+  if (!K) return `<dl class="resumen"><div><dt>Más repes en una serie</dt><dd>${pr.r}</dd><p>${corta(pr.f)}</p></div>
+    <div><dt>Más repes en un día</dt><dd>${suma(top.sets)}</dd><p>${corta(top.f)}</p></div></dl>${graf}`;
   return `<dl class="resumen"><div><dt>Peso máximo</dt><dd>${pk.kg ? `${kg(pk.kg)} <small>kg</small>` : 'Corporal'}</dd><p>${nRepes(pk.r)}, ${corta(pk.f).toLowerCase()}</p></div>
-  <div><dt>Más repes en una serie</dt><dd>${pr.r}</dd><p>${pr.kg ? `con ${kg(pr.kg)} kg` : 'sin peso extra'}</p></div></dl>${h.length > 1 ? '<div class="graf"></div>' : ''}`;
+  <div><dt>Más repes en una serie</dt><dd>${pr.r}</dd><p>${pr.kg ? `con ${kg(pr.kg)} kg` : 'sin peso extra'}</p></div></dl>${graf}`;
 }
 // Línea con el peso máximo de cada día (o las repes, si siempre es sin peso)
-function grafico(h) {
+function grafico(h, C) {
   const el = $('.graf'); if (!el) return;
-  const conPeso = h.some(x => maxKg(x.sets));
-  const pts = h.slice(0, 15).reverse().map(x => ({ f: x.f, v: conPeso ? maxKg(x.sets) : Math.max(...x.sets.map(s => s.r)) }));
-  const u = conPeso ? ' kg' : ' repes', A = 320, B = 120, vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
+  const conPeso = !C && h.some(x => maxKg(x.sets));
+  const pts = h.slice(0, 15).reverse().map(x => ({ f: x.f, v: C ? suma(x.sets) : conPeso ? maxKg(x.sets) : Math.max(...x.sets.map(s => s.r)) }));
+  const u = C ? ' min' : conPeso ? ' kg' : ' repes', A = 320, B = 120, vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs);
   const t0 = +fecha(pts[0].f), t1 = +fecha(pts.at(-1).f);
   const X = p => 8 + (A - 16) * (+fecha(p.f) - t0) / (t1 - t0), Y = v => hi === lo ? 55 : 92 - 72 * (v - lo) / (hi - lo);
-  el.innerHTML = `<p><span>${conPeso ? 'Peso máximo' : 'Máximo de repes'} por día</span><b></b></p>
+  el.innerHTML = `<p><span>${C ? 'Minutos' : conPeso ? 'Peso máximo' : 'Máximo de repes'} por día</span><b></b></p>
   <svg viewBox="0 0 ${A} ${B}" role="img" aria-label="De ${kg(vs[0])}${u} a ${kg(vs.at(-1))}${u}. Los datos de cada día están en la lista de abajo.">
   <path d="M0 98H${A}" stroke="var(--line)"/><path d="M${pts.map(p => `${X(p).toFixed(1)} ${Y(p.v).toFixed(1)}`).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
   ${pts.map(p => `<circle cx="${X(p)}" cy="${Y(p.v)}" r="4" fill="var(--mark)" stroke="var(--card)" stroke-width="2"/>`).join('')}
@@ -372,20 +394,21 @@ function pantallaCalendario(q) {
   <div class="cal"><div class="sem" aria-hidden="true">${[...'LMXJVSD'].map(x => `<span>${x}</span>`).join('')}</div>
   <div class="dd">${Array.from({ length: n }, (_, i) => {
     const f = `${m}-${String(i + 1).padStart(2, '0')}`, dia = db.dias[f], est = i ? '' : ` style="grid-column:${diaSem(f)}"`, c = f === hoy() ? ' class="hoy"' : '';
-    return dia ? `<a href="#/dia/${f}" data-w="${dia.w}"${c}${est} aria-label="${fmt(f, { day: 'numeric', month: 'long' })}: ${ENTRENOS[dia.w]?.name || 'Entreno'}">${i + 1}</a>` : `<span${c}${est}>${i + 1}</span>`;
+    return dia ? `<a href="#/dia/${f}" data-w="${dia.w}"${c}${est} aria-label="${fmt(f, { day: 'numeric', month: 'long' })}: ${nEntreno(dia.w)}">${i + 1}</a>` : `<span${c}${est}>${i + 1}</span>`;
   }).join('')}</div></div>
-  <ul class="leyenda">${Object.entries(ENTRENOS).map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('')}${cuenta('') ? `<li><i></i>Otro<b class="num">${cuenta('')}</b></li>` : ''}</ul>
+  <ul class="leyenda">${Object.entries(ENTRENOS).map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('')}<li><i></i>Otro<b class="num">${cuenta('')}</b></li></ul>
   <p class="muted">${suyos.length ? 'Toca un día para ver qué hiciste.' : 'No hay entrenos apuntados este mes.'}</p>`;
 }
 function pantallaDia(f) {
   const dia = db.dias[f], volver = `#/calendario?m=${(f || '').slice(0, 7)}`;
   if (!dia) { app.removeAttribute('data-w'); app.innerHTML = cabecera('Entreno', volver) + '<p>No hay nada apuntado ese día.</p>'; return; }
   if (dia.w) app.dataset.w = dia.w; else app.removeAttribute('data-w');
-  const ex = Object.entries(dia.ex), sets = ex.flatMap(([, s]) => s);
-  app.innerHTML = cabecera(ENTRENOS[dia.w]?.name || 'Entreno', volver, !!dia.w)
+  const ex = Object.entries(dia.ex), de = c => ex.filter(([id]) => esCardio(ejercicio(id)) === c).flatMap(([, s]) => s), sets = de(false), min = suma(de(true));
+  const cifra = (n, s, p) => n ? `<span><b class="num">${n}</b> ${n === 1 ? s : p}</span>` : '';
+  app.innerHTML = cabecera(nEntreno(dia.w), volver, !!dia.w)
   + `<p class="sub">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-  <p class="cifras"><span><b class="num">${ex.length}</b> ${ex.length === 1 ? 'ejercicio' : 'ejercicios'}</span><span><b class="num">${sets.length}</b> ${sets.length === 1 ? 'serie' : 'series'}</span><span><b class="num">${suma(sets)}</b> repes</span></p>
-  <div class="list">${ex.map(([id, s]) => { const e = ejercicio(id); return `<a class="row" href="#/e/${id}?w=${dia.w}&d=${f}&v=dia/${f}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span><span class="sets">${s.map(x => `<i>${x.kg ? `${kg(x.kg)} × ${x.r}` : x.r}</i>`).join('')}</span><span class="last">${maxKg(s) ? `máx. ${kg(maxKg(s))} kg, ` : ''}${nRepes(suma(s))}</span></span>${ico('ir')}</a>`; }).join('')}</div>`;
+  <p class="cifras">${cifra(ex.length, 'ejercicio', 'ejercicios')}${cifra(sets.length, 'serie', 'series')}${cifra(suma(sets), 'rep', 'repes')}${cifra(min, 'min de cardio', 'min de cardio')}</p>
+  <div class="list">${ex.map(([id, s]) => { const e = ejercicio(id); return `<a class="row" href="#/e/${id}?w=${dia.w}&d=${f}&v=dia/${f}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${esCardio(e) ? `<span class="sets"><i>${enBreve(e, s)}</i></span>` : `<span class="sets">${s.map(x => `<i>${x.kg ? `${kg(x.kg)} × ${x.r}` : x.r}</i>`).join('')}</span><span class="last">${maxKg(s) ? 'máx. ' : ''}${enBreve(e, s)}</span>`}</span>${ico('ir')}</a>`; }).join('')}</div>`;
 }
 
 /* ---------- Objetivos ---------- */
@@ -417,7 +440,7 @@ function pantallaObjetivo(id) {
   ${P.logro ? '' : `<h2>${P.baja ? 'Semana de descarga' : F[0]}</h2><p class="muted">${P.baja ? 'Menos peso y menos series para recuperar y seguir subiendo.' : F[1]}</p>
   <div class="list" style="margin-top:10px">${P.ses.map((s, i) => `<div class="ses${s.hecha ? ' hecha' : ''}"><span class="cab"><span>${!s.hecha ? cuando(s) : s.hecha.f === hoy() && s.hecha.sets.length < s.n ? 'Hoy, en marcha' : `Hecha, ${corta(s.hecha.f).toLowerCase()}`}</span><small>${s.intento ? 'Intento' : ['Fuerte', 'Ligera', 'Media'][i]}</small></span>
     <b class="num">${s.hecha ? s.hecha.sets.map(serie).join(', ') : receta(s)}</b>${s.hecha ? '' : `<span class="muted">Calienta antes: ${calentar(s)}</span>`}</div>`).join('')}</div>
-  ${P.sig.otra ? `<p class="muted" style="margin-top:10px">Esta semana ya has cumplido. La próxima, ${corta(P.sig.f)}.</p>` : `<a class="main como" href="#/e/${id}?w=${w}&v=objetivo/${id}">Apuntar series</a>`}
+  ${P.sig.otra ? `<p class="muted" style="margin-top:10px">Esta semana ya has cumplido. La próxima, ${corta(P.sig.f)}.</p>` : `<a class="main como" href="#/e/${id}?w=${db.dias[hoy()]?.w || 'todos'}&v=objetivo/${id}">Apuntar series</a>`}
   <h2>Cómo funciona</h2><p class="muted">Haz las sesiones en orden, aunque cambies de día. Si completas la fuerte, la semana siguiente sube un poco; si no, se repite. Descansa 2 o 3 minutos entre series fuertes. Es orientativo: si pierdes la técnica o algo te duele, baja el peso o para.</p>`}
   <div class="dos" style="margin-top:24px"><a class="sec como" href="#/meta?id=${id}">Cambiar</a><button class="sec" id="quitar">Quitar objetivo</button></div>`;
   $('#quitar').onclick = () => {
@@ -428,8 +451,8 @@ function pantallaObjetivo(id) {
 function pantallaMeta(q) {
   app.removeAttribute('data-w');
   const viejo = db.objetivos.find(o => o.id === q.get('id'));
-  // Las dominadas y los fondos dependen del peso corporal: de momento no tienen plan
-  const lista = todos().filter(e => !e.corporal && (viejo ? e.id === viejo.id : !db.objetivos.some(o => o.id === e.id)));
+  // Los que dependen del peso corporal y el cardio, de momento, no tienen plan
+  const lista = todos().filter(e => !e.corporal && !esCardio(e) && (viejo ? e.id === viejo.id : !db.objetivos.some(o => o.id === e.id)));
   const actual = id => {
     const h = historial(id), rec = h.filter(x => x.f >= sumaDias(hoy(), -42)), b = mejor((rec.length ? rec : h.slice(0, 1)).flatMap(x => x.sets));
     return b?.kg ? { kg: b.kg, r: Math.min(b.r, 12) } : null;
@@ -473,7 +496,7 @@ function pantallaNuevo(q) {
   const atras = viejo ? `#/e/${viejo.id}?w=${w}` : `#/w/${w}`;
   app.innerHTML = cabecera(viejo ? 'Cambiar ejercicio' : 'Ejercicio nuevo', atras)
   + `<form class="panel"><label>Nombre<input id="n" required maxlength="50" autocomplete="off" value="${viejo ? esc(viejo.name) : ''}"></label>
-  <label>Músculo<select id="m">${GRUPOS.map(g => `<option${viejo?.m === g ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
+  <label>Músculo o tipo<select id="m">${GRUPOS.filter(g => !viejo || !historial(viejo.id).length || (g === 'Cardio') === esCardio(viejo)).map(g => `<option${viejo?.m === g ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
   <button class="main">${viejo ? 'Guardar cambio' : 'Añadir ejercicio'}</button>
   ${viejo && !historial(viejo.id).length ? '<button type="button" class="sec full" id="bor">Borrar ejercicio</button>' : ''}</form>`;
   $('form').onsubmit = ev => {
@@ -525,8 +548,8 @@ nube.alRecibir = () => {
   if (['nuevo', 'cuenta', 'meta'].includes(r.a)) return;
   const foco = document.activeElement?.id, v = r.a === 'e' ? ['kg', 'r'].map(i => $('#' + i)?.value) : null;
   edit = null; pintar();
-  if (v) ['kg', 'r'].forEach((i, n) => { if (v[n] !== undefined) $('#' + i).value = v[n]; });
-  if (foco === 'kg' || foco === 'r') $('#' + foco).focus();
+  if (v) ['kg', 'r'].forEach((i, n) => { if (v[n] !== undefined && $('#' + i)) $('#' + i).value = v[n]; });
+  if (foco === 'kg' || foco === 'r') $('#' + foco)?.focus();
   scrollTo(0, y);
 };
 // La misma web abierta en otra pestaña

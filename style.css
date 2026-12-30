@@ -46,6 +46,14 @@ h2{font-size:23px;margin:30px 0 10px}
 .entreno span{grid-column:1;font-size:16px}
 .entreno em{grid-column:2;grid-row:1/3;font:600 17px/1.15 var(--num);text-align:right;border:2px solid;border-radius:8px;padding:6px 10px}
 
+.entreno.todos{margin-top:18px;min-height:96px}
+.entreno.todos b{font-size:32px}
+.todos+h2{margin:24px 0 0}
+h2+.entrenos{margin-top:10px}
+.saltos{display:flex;flex-wrap:wrap;gap:8px}
+.saltos button{min-height:44px;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.saltos button:active{background:var(--press)}
+main h2{scroll-margin-top:12px}
 .top{display:flex;align-items:center;gap:6px;margin:0 0 14px -10px}
 .back{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px}
 .back:active,.row:active,.plain:active{background:var(--press)}
@@ -200,7 +208,7 @@ main{position:relative}
 .leyenda b{font-size:20px}
 .sub{margin:-8px 0 12px 2px;color:var(--ink2)}
 .sub::first-letter{text-transform:uppercase}
-.cifras{display:flex;gap:20px;margin:0 2px 14px}
+.cifras{display:flex;flex-wrap:wrap;gap:2px 18px;white-space:nowrap;margin:0 2px 14px}
 .cifras b{font-size:28px}
 .row .sets{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font:600 19px/1.2 var(--num)}
 .row .sets i{font-style:normal;white-space:nowrap}
