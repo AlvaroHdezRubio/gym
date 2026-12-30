@@ -360,13 +360,14 @@ function pantallaCalendario(q) {
   <div class="mes"><a class="back" href="#/calendario?m=${otro(-1)}" aria-label="Mes anterior">${ico('atras')}</a>
     <h2>${fmt(uno, { month: 'long', year: 'numeric' })}</h2>
     ${m < act ? `<a class="back" href="#/calendario?m=${otro(1)}" aria-label="Mes siguiente">${ico('ir')}</a>` : '<span class="back"></span>'}</div>
+  <p class="cuantos"><b class="num">${suyos.length}</b> ${suyos.length === 1 ? 'día entrenado' : 'días entrenados'} en ${fmt(uno, { month: 'long' })}</p>
   <div class="cal"><div class="sem" aria-hidden="true">${[...'LMXJVSD'].map(x => `<span>${x}</span>`).join('')}</div>
   <div class="dd">${Array.from({ length: n }, (_, i) => {
     const f = `${m}-${String(i + 1).padStart(2, '0')}`, dia = db.dias[f], est = i ? '' : ` style="grid-column:${diaSem(f)}"`, c = f === hoy() ? ' class="hoy"' : '';
     return dia ? `<a href="#/dia/${f}" data-w="${dia.w}"${c}${est} aria-label="${fmt(f, { day: 'numeric', month: 'long' })}: ${ENTRENOS[dia.w]?.name || 'Entreno'}">${i + 1}</a>` : `<span${c}${est}>${i + 1}</span>`;
   }).join('')}</div></div>
   <ul class="leyenda">${Object.entries(ENTRENOS).map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('')}${cuenta('') ? `<li><i></i>Otro<b class="num">${cuenta('')}</b></li>` : ''}</ul>
-  <p class="muted">${suyos.length ? `${pl(suyos.length, 'día entrenado', 'días entrenados')} este mes. Toca un día para ver qué hiciste.` : 'No hay entrenos apuntados este mes.'}</p>`;
+  <p class="muted">${suyos.length ? 'Toca un día para ver qué hiciste.' : 'No hay entrenos apuntados este mes.'}</p>`;
 }
 function pantallaDia(f) {
   const dia = db.dias[f], volver = `#/calendario?m=${(f || '').slice(0, 7)}`;
