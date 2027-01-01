@@ -278,7 +278,7 @@ function pantallaEjercicio(id, q) {
   const meta = f === hoy() && db.objetivos.find(o => o.id === id), P = meta && plan(meta, h, f), toca = P && !P.logro && P.hoy;
   const base = edit !== null ? sets[edit] : sets.at(-1) || toca || antes?.sets[0] || { kg: e.corporal ? 0 : 20, r: 10 };
   const propio = db.propios.includes(e), C = esCardio(e), K = conCarga(e), uno = C ? 'Tramo' : 'Serie', nUnos = C ? nTramos : nSeries, txt = C ? tramo : serie;
-  const nAhora = edit !== null ? edit : sets.length, otra = antes?.sets[nAhora], tope1 = h.length && mejorMarca(h, C);
+  const marca = h.length && mejorMarca(h, C);
   const b0 = C && edit === null && !sets.length ? antes?.sets[0] || { kg: 0, r: 20 } : base;
   const celdas = s => `${!K ? `<span><b>${s.r}</b> <small>${C ? 'min' : 'repes'}</small></span><span></span>` : `<span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>`}`;
   const control = (i, paso, valor, etiqueta, u) => `<div class="ctl"><button data-d="-${paso}" data-i="${i}" aria-label="Quitar ${kg(paso)} ${etiqueta}">${ico('menos')}</button><label><input class="kg" id="${i}" inputmode="${i === 'kg' ? 'decimal' : 'numeric'}" autocomplete="off" maxlength="${i === 'kg' ? 6 : 3}" aria-label="${etiqueta}" value="${kg(valor)}"><span>${u}</span></label><button data-d="${paso}" data-i="${i}" aria-label="Añadir ${kg(paso)} ${etiqueta}">${ico('mas')}</button></div>`;
@@ -286,11 +286,10 @@ function pantallaEjercicio(id, q) {
   app.innerHTML = cabecera(e.name, volverDe(q) ? volverDe(q) : q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
   + `<section class="ficha"><div class="figs">${e.ext ? figura(e, 1) + figura(e, 2) : figura(e)}</div>
     <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
-  ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : 'Más repes en una serie'}<small>${corta(tope1.f)}</small></span><b class="num">${C ? tope1.r + ' min' : !K ? nRepes(tope1.r) : tope1.kg ? `${kg(tope1.kg)} kg × ${tope1.r}` : `${nRepes(tope1.r)}`}</b></p>` : ''}
+  ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : 'Más repes en una serie'}<small>${corta(marca.f)}</small></span><b class="num">${C ? marca.r + ' min' : !K ? nRepes(marca.r) : marca.kg ? `${kg(marca.kg)} kg × ${marca.r}` : `${nRepes(marca.r)}`}</b></p>` : ''}
   ${toca ? `<a class="toca" href="#/objetivo/${id}"><b>Hoy: ${receta(toca)}</b><span>${toca.intento ? 'Intento de tu objetivo. ' : ''}Calienta antes: ${calentar(toca)}</span></a>` : ''}
   <section class="panel">
     <h2>${uno} ${edit !== null ? edit + 1 : sets.length + 1}${edit !== null ? '<small>Corrigiendo</small>' : K && e.corporal ? '<small>0 kg = solo tu peso</small>' : ''}</h2>
-    ${otra ? `<p class="otra">${uno} ${nAhora + 1} ${antes && f === hoy() ? 'del último día' : 'del día anterior'}: <b>${txt(otra)}</b></p>` : ''}
     ${K ? control('kg', 2.5, b0.kg, 'kilos', 'kg') : ''}${C ? control('r', 5, b0.r, 'minutos', 'min') : control('r', 1, b0.r, 'repeticiones', 'repes')}
     <button class="main" id="ok">${edit !== null ? 'Guardar cambio' : `Guardar ${uno.toLowerCase()} ${sets.length + 1}`}</button>
     ${edit !== null ? `<div class="dos"><button class="sec" id="no">Cancelar</button><button class="sec" id="del">Borrar ${uno.toLowerCase()}</button></div>` : ''}
