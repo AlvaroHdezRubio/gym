@@ -42,6 +42,15 @@
 <p>Entra con tu mail y tendrás tu histórico en cualquier dispositivo. Sin cobertura puedes seguir apuntando: se sube solo al volver la conexión.</p>
 <button class="main" id="info-ok">Entendido</button>
 </dialog>
+<dialog id="ventana-nota" aria-labelledby="nota-t">
+  <form method="dialog">
+    <h2 id="nota-t">Nota</h2>
+    <p class="muted" id="nota-de"></p>
+    <textarea id="texto-nota" rows="3" maxlength="200" aria-label="Nota" placeholder="Por ejemplo: asiento en el 4"></textarea>
+    <button class="main">Guardar nota</button>
+    <button type="button" class="enlace" onclick="this.closest('dialog').close()">Cancelar</button>
+  </form>
+</dialog>
 <dialog id="instalar" aria-labelledby="inst-t">
 <h2 id="inst-t" tabindex="-1" autofocus>Úsala como una app</h2>
 <p>Ponla en tu pantalla de inicio y ábrela desde ese icono. Funciona sin cobertura.</p>

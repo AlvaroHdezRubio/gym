@@ -72,11 +72,14 @@ const claves = p => p.dias.length < 3 ? ['mix', 'mixb'] : p.enfasis ? [...new Se
 // Hoy, o el lunes si esta semana ya no queda ningún día
 const inicioPlan = dias => dias.some(d => d >= diaSem(hoy())) ? hoy() : sumaDias(lunes(hoy()), 7);
 
+// Series y repes de un ejercicio que no es de los principales
+const SERIES = { normal: [3, 8, 12], pesado: [3, 8, 10], ligero: [3, 12, 15] };
+const seriesAbdomen = e => enSegundos(e) ? [3, 30, 60] : [3, 10, 20];
 function crearRutina({ enfasis, estilo, cardio: minCardio, nivel, dias, min, prio, evitar }) {
   const malos = EVITAR[evitar]?.[1] || [], deObjetivo = db.objetivos.map(o => o.id), veces = id => historial(id).length;
   // Los descansos largos y el cardio quitan tiempo de ejercicios
   const cuantos = Math.max(3, { 45: 5, 60: 6, 90: 8 }[min] - (estilo === 'pesado' ? 1 : 0) - minCardio / 10);
-  const series = { normal: [[nivel > 2 ? 4 : 3, 8, 12], [3, 8, 12]], pesado: [nivel > 1 ? [4, 4, 6] : [3, 6, 8], [3, 8, 10]], ligero: [[3, 12, 15], [3, 12, 15]] }[estilo];
+  const series = [{ normal: [nivel > 2 ? 4 : 3, 8, 12], pesado: nivel > 1 ? [4, 4, 6] : [3, 6, 8], ligero: SERIES.ligero }[estilo], SERIES[estilo]];
   const cardio = todos().filter(e => esCardio(e) && !malos.includes(e.id)).sort((a, b) => veces(b.id) - veces(a.id) || (a.id === 'bicicleta' ? -1 : b.id === 'bicicleta' ? 1 : 0))[0];
   const ks = claves({ dias, enfasis }), conAbdomen = prio === 'Abdomen' ? ks : [ks[0], ks.at(-1)];
   const elige = (hueco, usados) => hueco.replace('* ', '').split(' ').filter(x => !usados.has(x) && !malos.includes(x) && !deObjetivo.includes(x))
@@ -98,7 +101,7 @@ function crearRutina({ enfasis, estilo, cardio: minCardio, nivel, dias, min, pri
     if (enfasis === 'torso' && dias.length === 3 && k !== 'pierna') dentro.slice(0, 2).forEach(x => { if (x !== p) x.s[0]++; });
     const r = dentro.map(x => [x.id, ...x.s]);
     const q = conAbdomen.indexOf(k), abd = q >= 0 && elige(ABDOMEN[q % 2], usados);
-    if (abd) r.push([abd, min === 45 ? 2 : 3, ...(enSegundos(ejercicio(abd)) ? [30, 60] : [10, 20])]);
+    if (abd) r.push([abd, min === 45 ? 2 : 3, ...seriesAbdomen(ejercicio(abd)).slice(1)]);
     if (minCardio && cardio) r.push([cardio.id, 1, minCardio, minCardio]);
     return [k, r];
   }));
@@ -270,15 +273,33 @@ function listaPlan(s, C, l) {
     const dentro = `${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><b class="num">${lejos && !x.obj && g.kg ? `${nSeries(x.n)} de ${x.de} a ${x.a}` : g.txt}</b><span class="last">${lejos && !x.obj ? '' : g.nota}</span></span>`;
     const otros = todos().filter(y => grupo(y) === grupo(e) && (y.id === e.id || !l.some(z => z.id === y.id)));
     return `<div class="plan-fila">${s.f === hoy() ? `<a class="row" href="#/e/${e.id}?w=${s.w}&v=dia/${s.f}">${dentro}${ico('ir')}</a>` : `<div class="row">${dentro}</div>`}
-    ${x.obj ? '' : `<label class="cambiar">Cambiar<select data-c="${e.id}" aria-label="Cambiar ${esc(e.name)} por otro">${otros.map(y => `<option value="${y.id}"${y.id === e.id ? ' selected' : ''}>${esc(y.name)}</option>`).join('')}<option value="">Quitarlo del plan</option></select></label>`}</div>`; }).join('')}</div>`;
+    ${x.obj ? '' : `<label class="cambiar">Cambiar<select data-c="${e.id}" aria-label="Cambiar ${esc(e.name)} por otro">${otros.map(y => `<option value="${y.id}"${y.id === e.id ? ' selected' : ''}>${esc(y.name)}</option>`).join('')}<option value="">Quitarlo del plan</option></select></label>`}</div>`; }).join('')}</div>
+  <label class="sec full mover">Añadir un ejercicio<select id="anadir" aria-label="Añadir un ejercicio"><option value="">Elige un ejercicio</option>${GRUPOS.map(g => {
+    const ya = new Set([...db.plan.rutina[s.r].map(x => x[0]), ...db.objetivos.map(o => o.id), ...Object.keys(db.dias[s.f]?.ex || {})]), os = todos().filter(e => grupo(e) === g && !ya.has(e.id));
+    return os.length ? `<optgroup label="${g}">${os.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>`;
+}
+// Con dos tipos de Pierna o de Mix en el plan, el cambio solo afecta a uno
+const enQueDias = s => claves(db.plan).filter(k => tipoDe(k) === s.w).length > 1 ? `en los días de ${nEntreno(s.w)} como este` : `en todos los días de ${nEntreno(s.w)}`;
+function anadirAlPlan(r, id) {
+  const e = ejercicio(id), p = db.plan, estilo = p.estilo || { fuerza: 'pesado', grasa: 'ligero' }[p.busca] || 'normal';
+  const x = esCardio(e) ? [id, 1, p.cardio || 10, p.cardio || 10] : [id, ...(grupo(e) === 'Abdomen' ? seriesAbdomen(e) : SERIES[estilo])];
+  // El abdomen y el cardio se quedan al final
+  const orden = y => { const g = grupo(ejercicio(y)); return g === 'Cardio' ? 2 : g === 'Abdomen' ? 1 : 0; }, i = r.findIndex(y => orden(y[0]) > orden(id));
+  r.splice(i < 0 ? r.length : i, 0, x);
 }
 function activarPlan(s, C) {
   app.querySelectorAll('[data-c]').forEach(c => c.onchange = () => {
     const r = db.plan.rutina[s.r], i = r.findIndex(x => x[0] === c.dataset.c), copia = JSON.stringify(db.plan);
     if (!c.value && r.length === 1) { aviso('Tiene que quedar al menos un ejercicio'); return pintar(); }
     if (!c.value) r.splice(i, 1); else { const q = r.findIndex(x => x[0] === c.value); r[i][0] = c.value; if (q >= 0) r.splice(q, 1); }
-    if (guardar()) { pintar(); aviso(`Cambiado en todos los días de ${nEntreno(s.w)}`, () => { db.plan = JSON.parse(copia); guardar(); pintar(); }); }
+    if (guardar()) { pintar(); aviso(`Cambiado ${enQueDias(s)}`, () => { db.plan = JSON.parse(copia); guardar(); pintar(); }); }
   });
+  const mas = $('#anadir');
+  if (mas) mas.onchange = () => {
+    if (!mas.value) return;
+    const copia = JSON.stringify(db.plan); anadirAlPlan(db.plan.rutina[s.r], mas.value);
+    if (guardar()) { pintar(); aviso(`Añadido ${enQueDias(s)}`, () => { db.plan = JSON.parse(copia); guardar(); pintar(); }); }
+  };
   const m = $('#mover');
   if (m) m.onchange = () => {
     const a = m.value; if (!a || a === s.f) return;

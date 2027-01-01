@@ -8,10 +8,11 @@ const app = $('#app');
    w vacío = día sin entrenamiento elegido («Otro»).
    En cardio, r son los minutos y kg es 0. Las series apuntadas en el momento llevan su hora: h, en segundos.
    db.cuerpo = { alt: 175, pesos: { '2026-12-29': 78.4 } } (cm y kg)
-   db.plan: ver planificar.js. db.ajustes = { prensa: 'lado' | 'total' }: cómo apunta el peso de ese ejercicio */
+   db.plan: ver planificar.js. db.ajustes = { prensa: 'lado' | 'total' }: cómo apunta el peso de ese ejercicio.
+   db.notas = { prensa: 'Asiento en el 4' } */
 let db = leer();
 let guardado = entradas(db);   // lo último guardado, para saber qué ha cambiado
-function vacia() { return { v: 1, dias: {}, propios: [], objetivos: [], cuerpo: { alt: 0, pesos: {} }, plan: null, ajustes: {}, t: {} }; }
+function vacia() { return { v: 1, dias: {}, propios: [], objetivos: [], cuerpo: { alt: 0, pesos: {} }, plan: null, ajustes: {}, notas: {}, t: {} }; }
 function leer() {
   try {
     const d = JSON.parse(localStorage.getItem(CLAVE)), ok = validar(d) || vacia();
@@ -46,6 +47,7 @@ function validar(d) {
   for (const [f, p] of Object.entries(c.pesos || {})) if (/^\d{4}-\d\d-\d\d$/.test(f) && p >= 20 && p <= 400) out.cuerpo.pesos[f] = +p;
   out.plan = validarPlan(d.plan);
   for (const [id, x] of Object.entries(d.ajustes || {})) if (/^[\w-]+$/.test(id) && (x === 'lado' || x === 'total')) out.ajustes[id] = x;
+  for (const [id, x] of Object.entries(d.notas || {})) if (/^[\w-]+$/.test(id) && typeof x === 'string' && x.trim()) out.notas[id] = x.trim().slice(0, 200);
   return out;
 }
 // Cada ejercicio de cada día (y cada ejercicio propio) como una entrada suelta: es lo que se sincroniza
@@ -58,6 +60,7 @@ function entradas(d) {
   for (const [f, c] of Object.entries(d.cuerpo.pesos)) o[`c/${f}`] = { c };
   if (d.plan) o['pl/actual'] = { pl: d.plan };
   for (const [id, a] of Object.entries(d.ajustes)) o[`a/${id}`] = { a };
+  for (const [id, n] of Object.entries(d.notas)) o[`n/${id}`] = { n };
   return JSON.parse(JSON.stringify(o));
 }
 function conMarcas() {
@@ -68,7 +71,7 @@ function conMarcas() {
 }
 // Sustituye los datos por los mezclados con la nube
 function recibir(o) {
-  const d = { dias: {}, propios: [], objetivos: [], cuerpo: { pesos: {} }, ajustes: {} }, t = {}, ult = {};
+  const d = { dias: {}, propios: [], objetivos: [], cuerpo: { pesos: {} }, ajustes: {}, notas: {} }, t = {}, ult = {};
   for (const [k, x] of Object.entries(o)) {
     t[k] = x.t;
     const [f, id] = k.split('/');
@@ -77,6 +80,7 @@ function recibir(o) {
     if (f === 'c') { if (x.c) { if (id === 'alt') d.cuerpo.alt = x.c; else d.cuerpo.pesos[id] = x.c; } continue; }
     if (f === 'pl') { d.plan = x.pl; continue; }
     if (f === 'a') { d.ajustes[id] = x.a; continue; }
+    if (f === 'n') { if (x.n) d.notas[id] = x.n; continue; }
     if (!x.s) continue;
     const dia = d.dias[f] ||= { w: '', ex: {} };
     dia.ex[id] = x.s;
@@ -332,6 +336,22 @@ function botonesMasMenos() {
     i.onkeydown = ev => { if (ev.key === 'Enter') i.id === 'kg' && $('#r') ? $('#r').focus() : (i.blur(), $('#ok').click()); };
   });
 }
+// La nota se cambia en una ventana y solo se repinta ella, para no perder el peso o las repes que estés poniendo
+function activarNota(id, nombre) {
+  const ver = () => { const n = db.notas[id]; $('#nota').hidden = !n; $('#sin-nota').hidden = !!n; $('#nota span').textContent = n || ''; };
+  const abrir = () => {
+    const d = $('#ventana-nota'), t = $('#texto-nota');
+    $('#nota-de').textContent = nombre; t.value = db.notas[id] || '';
+    d.querySelector('form').onsubmit = () => {
+      const x = t.value.trim().slice(0, 200), antes = db.notas[id];
+      if (x === (antes || '')) return;
+      if (x) db.notas[id] = x; else delete db.notas[id];
+      if (guardar()) { if ($('#nota')) ver(); aviso(x ? 'Nota guardada' : 'Nota borrada'); }
+    };
+    d.showModal();
+  };
+  ver(); $('#nota').onclick = $('.anadir-nota').onclick = abrir;
+}
 function pantallaEjercicio(id, q) {
   const e = ejercicio(id), w = q.get('w') || '', W = ENTRENOS[w];
   if (W) app.dataset.w = w; else app.removeAttribute('data-w');
@@ -348,7 +368,8 @@ function pantallaEjercicio(id, q) {
 
   app.innerHTML = cabecera(e.name, volverDe(q) ? volverDe(q) : q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
   + `<section class="ficha"><div class="figs">${animacion(e)}</div>
-    <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
+    <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div><div id="sin-nota"><dt>Nota</dt><dd><button class="anadir-nota">Añadir</button></dd></div></dl></section>
+  <button class="nota" id="nota" aria-label="Cambiar la nota"><span></span>${ico('lapiz')}</button>
   ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : S ? 'Más tiempo en una serie' : 'Más repes en una serie'}<small>${corta(marca.f)}</small></span><b class="num">${C ? marca.r + ' min' : !K ? nVeces(e, marca.r) : marca.kg ? `${kg(marca.kg)} kg × ${marca.r}` : `${nRepes(marca.r)}`}</b></p>` : ''}
   ${toca ? `<a class="toca" href="#/objetivo/${id}"><b>Hoy: ${receta(toca)}</b><span>${toca.intento ? 'Intento de tu objetivo. ' : ''}Calienta antes: ${calentar(toca)}</span></a>` : ''}
   ${sug ? `<div class="toca"><b>Hoy: ${sug.txt}</b><span>${sug.nota}</span></div>` : ''}
@@ -372,6 +393,7 @@ function pantallaEjercicio(id, q) {
   iF.onchange = () => { if (iF.value && iF.value <= hoy()) irA(iF.value); };
 
   botonesMasMenos();
+  activarNota(id, e.name);
   if ($('#modo')) $('#modo').onchange = ev => { if (ev.target.value) db.ajustes[id] = ev.target.value; else delete db.ajustes[id]; if (guardar() && sug) { const v = [$('#kg').value, $('#r').value]; pintar(); [$('#kg').value, $('#r').value] = v; } };
   const cambiar = (fn, msg) => cambiarDia(id, f, fn, msg);
   $('#ok').onclick = () => {
