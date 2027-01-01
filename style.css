@@ -19,8 +19,9 @@
 [data-w=pull]{--c:var(--azul);--on:#fff;--mark:#1c5aa8}
 [data-w=pierna]{--c:var(--verde);--on:#fff;--mark:#1b7a45}
 [data-w=mix]{--c:var(--amarillo);--on:#15191d;--mark:#8a6700}
+[data-w=torso]{--c:#6d3fa8;--on:#fff;--mark:#6d3fa8}
 @media (prefers-color-scheme:dark){
-  [data-w=push]{--mark:#ff7a80}[data-w=pull]{--mark:#74aef5}[data-w=pierna]{--mark:#58c488}[data-w=mix]{--mark:#f2b90c}
+  [data-w=push]{--mark:#ff7a80}[data-w=pull]{--mark:#74aef5}[data-w=pierna]{--mark:#58c488}[data-w=mix]{--mark:#f2b90c}[data-w=torso]{--mark:#bb97ee}
 }
 
 *{box-sizing:border-box;margin:0}

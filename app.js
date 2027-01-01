@@ -122,6 +122,7 @@ const conCarga = e => !esCardio(e) && (e.id === 'oblicuos-banco' || !e.m.startsW
 // La plancha se apunta en segundos en vez de repes
 const enSegundos = e => e.id === 'plancha';
 const nEntreno = w => ENTRENOS[w]?.name || 'Otro';
+const entrenosVisibles = () => Object.entries(ENTRENOS).filter(([id, w]) => !w.soloPlan || db.plan?.rutina[id] || Object.values(db.dias).some(d => d.w === id));
 const nSeries = n => pl(n, 'serie', 'series');
 const nRepes = n => pl(n, 'rep', 'repes');
 const nTramos = n => pl(n, 'tramo', 'tramos');
@@ -249,7 +250,7 @@ function pantallaInicio() {
     .map(({ o, P }) => `<a class="toca" href="#/e/${o.id}?w=${db.dias[f]?.w || 'todos'}"><b>${esc(ejercicio(o.id).name)}: ${receta(P.hoy)}</b><span>Hoy te toca por tu objetivo de ${kg(o.kg)} kg</span></a>`).join('')}
   <a class="entreno todos" href="#/w/todos"><b>Todos los ejercicios</b><span>Elige lo que quieras hacer hoy</span>${db.dias[f]?.w === '' ? '<em>Seguir</em>' : ''}</a>
   <h2>Entrenamientos sugeridos</h2>
-  <nav class="entrenos">${Object.entries(ENTRENOS).map(([id, w]) => {
+  <nav class="entrenos">${entrenosVisibles().map(([id, w]) => {
     const enCurso = db.dias[f]?.w === id;
     return `<a class="entreno" data-w="${id}" href="#/w/${id}"><b>${w.name}</b><span>${w.sub}</span>${enCurso ? '<em>Seguir</em>' : !db.dias[f] && (C ? hoyPlan?.w === id : w.dia === dsem) ? '<em>Toca hoy</em>' : ''}</a>`;
   }).join('')}</nav>
@@ -584,7 +585,7 @@ function pantallaCalendario(q) {
     const que = [dia && nEntreno(dia.w), pv && `${nEntreno(pv.w)} previsto`, ...xs.map(x => `${NOMBRE[x.tipo]} de ${ejercicio(x.o.id).name}`)].filter(Boolean).join(', ');
     return `<a href="#/dia/${f}"${dia || pv ? ` data-w="${(dia || pv).w}"` : ''}${c.replace('class="', `class="${dia ? 'lleno ' : pv ? 'previsto ' : ''}`)}${est} aria-label="${fmt(f, { day: 'numeric', month: 'long' })}: ${esc(que)}">${i + 1}${marca}</a>`;
   }).join('')}</div></div>
-  <ul class="leyenda">${m > act ? '' : Object.entries(ENTRENOS).map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('') + `<li><i></i>Otro<b class="num">${cuenta('')}</b></li>`}
+  <ul class="leyenda">${m > act ? '' : entrenosVisibles().map(([id, w]) => `<li data-w="${id}"><i></i>${w.name}<b class="num">${cuenta(id)}</b></li>`).join('') + `<li><i></i>Otro<b class="num">${cuenta('')}</b></li>`}
     ${previstos.length ? '<li><i class="hueco"></i>Previsto</li>' : ''}${evs.some(f => !C?.de(f) && ev[f].some(x => x.tipo === 'sesion')) ? '<li><i class="punto"></i>Sesión de tu objetivo</li>' : ''}${hay('meta') ? `<li>${ico('diana')}Fecha estimada</li>` : ''}${hay('inicial') ? `<li>${ico('diana').replace('<svg', '<svg class="gris"')}Fecha inicial</li>` : ''}${hay('logro') ? `<li>${ico('copa')}Conseguido</li>` : ''}</ul>
   ${m > act && !evs.length && !previstos.length ? '<p class="muted">No hay nada previsto este mes. Aquí salen los días de tu plan y las fechas de tus objetivos.</p>' : m <= act && !suyos.length && !evs.length && !previstos.length ? '<p class="muted">No hay entrenos apuntados este mes.</p>' : '<p class="muted">Toca un día marcado para ver el detalle.</p>'}
   ${m !== act ? '<a class="sec full" href="#/calendario">Volver a este mes</a>' : ''}

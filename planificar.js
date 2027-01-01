@@ -1,15 +1,21 @@
 'use strict';
 /* Plan general de entrenamiento.
-   db.plan = { ini, busca, nivel, dias: [1, 3, 5], min, prio, evitar,
+   db.plan = { ini, enfasis, estilo, cardio, nivel, dias: [1, 3, 5], min, prio, evitar,
                rutina: { push: [[id, series, de, a], …], … },   // en cardio: [id, 1, minutos, minutos]
                mov: { '2027-01-05': '2027-01-06' } }            // entrenos pasados a otro día
+   Los planes antiguos tienen «busca» en vez de enfasis, estilo y cardio, y siguen igual hasta que se hace otro.
    Los pesos no se guardan: salen siempre de lo último que se apuntó en ese mismo ejercicio. Así da igual
    la máquina, y si el peso se apunta por lado o en total. */
-const BUSCA = {
-  musculo: ['Ganar músculo', 'Series de 8 a 12 repes'],
-  fuerza: ['Ganar fuerza', 'Más peso y menos repes'],
-  grasa: ['Perder grasa', 'Pesas y cardio. Lo que más cuenta es la comida'],
-  forma: ['Estar en forma', 'Un poco de todo, sin complicarte'],
+const BUSCA = { musculo: 'Ganar músculo', fuerza: 'Ganar fuerza', grasa: 'Perder grasa', forma: 'Estar en forma' };
+const ENFASIS = {
+  torso: ['Torso', 'Pecho, espalda, hombro y brazos'],
+  pierna: ['Pierna y glúteo', 'El torso se mantiene con menos días'],
+  igual: ['Todo por igual', 'Torso y pierna repartidos'],
+};
+const ESTILOS = {
+  normal: ['Normal', 'De 8 a 12 repes. Si dudas, elige este'],
+  pesado: ['Pesado', 'Menos repes y más peso'],
+  ligero: ['Ligero', 'Más repes y menos peso'],
 };
 const MINUTOS = { 45: '45 minutos', 60: '1 hora', 90: '1 hora y media' };
 const EVITAR = {
@@ -25,31 +31,54 @@ const HUECOS = {
     'remo-maquina remo-bajo remo-t remo-espalda', 'biceps-mancuerna curl-martillo biceps-polea', 'elevacion-piernas rueda-abdominal crunch-polea plancha', 'jalon-maquina dominadas jalon-barra'],
   pierna: ['* sentadilla pendulum-squat hack-squat sentadilla-multipower prensa', '* peso-muerto-rumano curl-femoral-tumbado', 'prensa hack-squat pendulum-squat', 'curl-femoral-sentado curl-femoral-tumbado',
     'extension-cuadriceps', 'gemelo', 'abductor hip-thrust zancadas sentadilla-bulgara patada-gluteo', 'aductor'],
+  gluteo: ['* hip-thrust', '* peso-muerto-rumano curl-femoral-tumbado', 'sentadilla-bulgara zancadas prensa curl-femoral-sentado', 'abductor', 'patada-gluteo', 'curl-femoral-sentado curl-femoral-tumbado', 'gemelo', 'crunch crunch-polea plancha'],
+  torso: ['* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* jalon-barra dominadas jalon-maquina', '* remo-espalda remo-maquina remo-bajo remo-t', 'press-hombro-maquina press-hombro-pie press-hombro-mancuernas laterales-polea',
+    'laterales-mancuernas laterales-polea laterales-maquina', 'biceps-barra biceps-polea', 'triceps-cuerda triceps-barra', 'frente-amplio'],
   mix: ['* prensa pendulum-squat sentadilla hack-squat', '* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* jalon-barra jalon-maquina dominadas', 'press-hombro-maquina laterales-polea laterales-maquina',
     'curl-femoral-tumbado curl-femoral-sentado', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra', 'crunch crunch-polea plancha'],
   mixb: ['* peso-muerto-rumano curl-femoral-sentado', '* inclinado-mancuernas inclinado-multipower convergente-inclinado', '* remo-espalda remo-maquina remo-bajo remo-t', 'extension-cuadriceps zancadas sentadilla-bulgara abductor',
     'laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna curl-martillo biceps-polea', 'triceps-barra triceps-cuerda', 'elevacion-piernas rueda-abdominal crunch-polea plancha'],
 };
 const MAQUINA = /maquina|remo-bajo|remo-t|convergente|prensa|jalon|polea|cuerda|multipower|extension|curl-femoral|ductor/;
-const tipoDe = r => r === 'mixb' ? 'mix' : r;
-// Qué entreno toca: n días por semana, semana w, día i de esa semana
-const repartir = (n, w, i) => n === 1 ? ['mix', 'mixb'][w % 2] : n === 2 ? ['mix', 'mixb'][i]
-  : n === 4 ? ['push', 'pull', 'pierna', 'mix'][i] : ['push', 'pull', 'pierna'][(w * n + i) % 3];
-const claves = n => n < 3 ? ['mix', 'mixb'] : n === 4 ? ['push', 'pull', 'pierna', 'mix'] : ['push', 'pull', 'pierna'];
+// En los días de cuerpo entero, lo que va primero según el énfasis. El resto sigue el orden de HUECOS.
+const ANTES = {
+  'mix torso': ['press-hombro-maquina laterales-polea laterales-maquina', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra'],
+  'mixb torso': ['laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna curl-martillo biceps-polea', 'triceps-barra triceps-cuerda'],
+  'mix pierna': ['hip-thrust', 'curl-femoral-tumbado curl-femoral-sentado', 'abductor patada-gluteo'],
+  'mixb pierna': ['hip-thrust', 'extension-cuadriceps zancadas sentadilla-bulgara', 'abductor patada-gluteo'],
+};
+function huecosDe(k, enfasis) {
+  const pri = HUECOS[k].filter(h => h[0] === '*'), antes = ANTES[`${k} ${enfasis}`] || [];
+  return [...pri, ...antes, ...HUECOS[k].filter(h => h[0] !== '*' && !antes.includes(h))];
+}
+// Tipo de día según el énfasis y los días por semana. Con 1 o 2 días, siempre cuerpo entero.
+const REPARTO = {
+  torso: { 3: 'push pull pierna', 4: 'push pull pierna torso', 5: 'push pull pierna push pull', 6: 'push pull pierna push pull torso' },
+  igual: { 3: 'push pull pierna', 4: 'push pierna pull pierna', 5: 'push pierna pull gluteo torso', 6: 'push pull pierna push pull pierna' },
+  pierna: { 3: 'pierna torso gluteo', 4: 'pierna torso gluteo mix', 5: 'pierna push gluteo pull pierna', 6: 'pierna push gluteo pierna pull gluteo' },
+};
+const tipoDe = r => ({ mixb: 'mix', gluteo: 'pierna' })[r] || r;
+// Qué entreno toca: semana w, día i de esa semana
+function repartir({ dias: { length: n }, enfasis }, w, i) {
+  if (n < 3) return ['mix', 'mixb'][n === 1 ? w % 2 : i];
+  if (enfasis) return REPARTO[enfasis][n].split(' ')[i];
+  return n === 4 ? ['push', 'pull', 'pierna', 'mix'][i] : ['push', 'pull', 'pierna'][(w * n + i) % 3];
+}
+const claves = p => p.dias.length < 3 ? ['mix', 'mixb'] : p.enfasis ? [...new Set(REPARTO[p.enfasis][p.dias.length].split(' '))]
+  : p.dias.length === 4 ? ['push', 'pull', 'pierna', 'mix'] : ['push', 'pull', 'pierna'];
 
 // Hoy, o el lunes si esta semana ya no queda ningún día
 const inicioPlan = dias => dias.some(d => d >= diaSem(hoy())) ? hoy() : sumaDias(lunes(hoy()), 7);
 
-function crearRutina({ busca, nivel, dias, min, prio, evitar }) {
+function crearRutina({ enfasis, estilo, cardio: minCardio, nivel, dias, min, prio, evitar }) {
   const malos = EVITAR[evitar]?.[1] || [], deObjetivo = db.objetivos.map(o => o.id), veces = id => historial(id).length;
-  const conCardio = busca === 'grasa' || busca === 'forma';
-  const cuantos = { 45: 5, 60: 6, 90: 8 }[min] - (busca === 'fuerza' || conCardio ? 1 : 0);
-  const series = { musculo: [[nivel > 2 ? 4 : 3, 8, 12], [3, 8, 12]], fuerza: [nivel > 1 ? [4, 4, 6] : [3, 6, 8], [3, 8, 10]],
-    grasa: [[3, 10, 15], [3, 10, 15]], forma: [[3, 8, 12], [2, 10, 15]] }[busca];
+  // Los descansos largos y el cardio quitan tiempo de ejercicios
+  const cuantos = Math.max(3, { 45: 5, 60: 6, 90: 8 }[min] - (estilo === 'pesado' ? 1 : 0) - minCardio / 10);
+  const series = { normal: [[nivel > 2 ? 4 : 3, 8, 12], [3, 8, 12]], pesado: [nivel > 1 ? [4, 4, 6] : [3, 6, 8], [3, 8, 10]], ligero: [[3, 12, 15], [3, 12, 15]] }[estilo];
   const cardio = todos().filter(e => esCardio(e) && !malos.includes(e.id)).sort((a, b) => veces(b.id) - veces(a.id) || (a.id === 'bicicleta' ? -1 : b.id === 'bicicleta' ? 1 : 0))[0];
-  return Object.fromEntries(claves(dias.length).map(k => {
+  return Object.fromEntries(claves({ dias, enfasis }).map(k => {
     const usados = new Set(), l = [];
-    for (const hueco of HUECOS[k]) {
+    for (const hueco of huecosDe(k, enfasis)) {
       const principal = hueco[0] === '*';
       const id = hueco.replace('* ', '').split(' ').filter(x => !usados.has(x) && !malos.includes(x) && !deObjetivo.includes(x))
         .map((x, i) => ({ x, i: i + (nivel === 1 && !MAQUINA.test(x) ? 10 : 0), v: veces(x) })).sort((a, b) => b.v - a.v || a.i - b.i)[0]?.x;
@@ -59,23 +88,26 @@ function crearRutina({ busca, nivel, dias, min, prio, evitar }) {
       l.push({ id, g: grupo(e), s: enSegundos(e) ? [3, 30, 60] : grupo(e) === 'Abdomen' ? [3, 10, 20] : [...series[principal ? 0 : 1]], principal });
     }
     const dentro = l.slice(0, cuantos), extraP = l.slice(cuantos).find(x => x.g === prio);
-    if (extraP && k !== 'pierna') { const q = dentro.findLastIndex(x => !x.principal && x.g !== prio); if (q >= 0) dentro[q] = extraP; }
+    if (extraP && tipoDe(k) !== 'pierna') { const q = dentro.findLastIndex(x => !x.principal && x.g !== prio); if (q >= 0) dentro[q] = extraP; }
     const p = dentro.find(x => x.g === prio); if (p) p.s[0]++;
+    // Con 3 días el reparto es el mismo que «por igual», así que el torso se refuerza con una serie más
+    if (enfasis === 'torso' && dias.length === 3 && k !== 'pierna') dentro.slice(0, 2).forEach(x => { if (x !== p) x.s[0]++; });
     const r = dentro.map(x => [x.id, ...x.s]);
-    if (conCardio && cardio) { const m = { 45: 10, 60: 15, 90: 20 }[min] + (busca === 'grasa' ? 5 : 0); r.push([cardio.id, 1, m, m]); }
+    if (minCardio && cardio) r.push([cardio.id, 1, minCardio, minCardio]);
     return [k, r];
   }));
 }
 function validarPlan(p) {
   const F = /^\d{4}-\d\d-\d\d$/;
-  if (!p || !F.test(p.ini) || !BUSCA[p.busca] || !MINUTOS[p.min] || !Array.isArray(p.dias)) return null;
+  if (!p || !F.test(p.ini) || !(BUSCA[p.busca] || ENFASIS[p.enfasis] && ESTILOS[p.estilo]) || !MINUTOS[p.min] || !Array.isArray(p.dias)) return null;
   const dias = [...new Set(p.dias)].filter(d => Number.isInteger(d) && d >= 1 && d <= 7).sort(), rutina = {};
   if (!dias.length || dias.length > 6) return null;
-  for (const k of claves(dias.length)) {
+  const tipo = ENFASIS[p.enfasis] ? { enfasis: p.enfasis, estilo: ESTILOS[p.estilo] ? p.estilo : 'normal', cardio: [0, 10, 20].includes(p.cardio) ? p.cardio : 0 } : { busca: p.busca };
+  for (const k of claves({ dias, ...tipo })) {
     if (!Array.isArray(p.rutina?.[k])) return null;
     rutina[k] = p.rutina[k].filter(x => Array.isArray(x) && /^[\w-]+$/.test(x[0]) && x.slice(1, 4).every(n => Number.isInteger(n) && n > 0 && n < 200)).map(x => x.slice(0, 4));
   }
-  return { ini: p.ini, busca: p.busca, nivel: [1, 2, 3].includes(p.nivel) ? p.nivel : 2, dias, min: +p.min, prio: GRUPOS.includes(p.prio) ? p.prio : '', evitar: EVITAR[p.evitar] ? p.evitar : '',
+  return { ini: p.ini, ...tipo, nivel: [1, 2, 3].includes(p.nivel) ? p.nivel : 2, dias, min: +p.min, prio: GRUPOS.includes(p.prio) ? p.prio : '', evitar: EVITAR[p.evitar] ? p.evitar : '',
     rutina, mov: Object.fromEntries(Object.entries(p.mov || {}).filter(([a, b]) => F.test(a) && F.test(b))) };
 }
 
@@ -92,7 +124,7 @@ function calendarioPlan() {
     // La semana suave es la misma que la del objetivo
     const suave = obj.length && l === lunes(hoy()) ? obj.some(x => x.P.baja) : deObj.length ? deObj.some(s => s.baja) : w % 4 === 3;
     pl.dias.forEach((d, i) => {
-      const orig = sumaDias(l, d - 1), r = repartir(pl.dias.length, w, i);
+      const orig = sumaDias(l, d - 1), r = repartir(pl, w, i);
       if (orig >= pl.ini) ses.push({ f: pl.mov[orig] || orig, orig, r, w: tipoDe(r), sem: w + 1, suave });
     });
   }
@@ -133,7 +165,7 @@ function sugerir(x) {
 }
 // Días del plan que mejor le van a un objetivo: los de su entrenamiento, y separados
 function diasParaObjetivo(id, cuantos) {
-  const { dias } = db.plan, w = wDe(id), va = i => { const t = dias.length < 5 ? tipoDe(repartir(dias.length, 0, i)) : w; return t === w ? 0 : t === 'mix' ? 1 : 2; };
+  const { dias, enfasis } = db.plan, w = wDe(id), va = i => { const t = enfasis || dias.length < 5 ? tipoDe(repartir(db.plan, 0, i)) : w; return t === w ? 0 : t === 'mix' || (t === 'torso' && w !== 'pierna') ? 1 : 2; };
   const orden = dias.map((d, i) => ({ d, v: va(i) })).sort((a, b) => a.v - b.v || a.d - b.d), l = [];
   for (const pegados of [false, true]) for (const { d } of orden) if (l.length < cuantos && !l.includes(d) && (pegados || l.every(x => Math.abs(x - d) > 1))) l.push(d);
   return l.sort();
@@ -141,10 +173,12 @@ function diasParaObjetivo(id, cuantos) {
 
 /* ---------- Pantallas ---------- */
 const PREGUNTAS = [
-  { k: 'busca', t: '¿Qué buscas?', ops: () => Object.entries(BUSCA).map(([v, [t, s]]) => [v, t, s]) },
+  { k: 'enfasis', t: '¿En qué quieres enfatizar?', sub: 'Decide cuántos días van a cada zona.', ops: () => Object.entries(ENFASIS).map(([v, [t, s]]) => [v, t, s]) },
+  { k: 'estilo', t: '¿Cómo te gusta entrenar?', ops: () => Object.entries(ESTILOS).map(([v, [t, s]]) => [v, t, s]) },
   { k: 'nivel', t: '¿Qué nivel tienes?', ops: () => [[1, 'Empiezo ahora', 'Más máquinas, para coger la técnica'], [2, 'Menos de 1 año'], [3, 'Más de 1 año']] },
   { k: 'dias', t: '¿Qué días entrenas?' },
   { k: 'min', t: '¿Cuánto tiempo por día?', ops: () => Object.entries(MINUTOS).map(([v, t]) => [+v, t]) },
+  { k: 'cardio', t: '¿Quieres cardio al final?', sub: 'Si quieres perder grasa, es muy recomendable: junto con la dieta y las pesas, ayuda a gastar más.', ops: () => [[0, 'No'], [10, '10 minutos'], [20, '20 minutos', 'Mejor si quieres perder grasa']] },
   { k: 'prio', t: '¿Das prioridad a algún músculo?', ops: () => [['', 'Ninguno, todo por igual'], ...GRUPOS.filter(g => g !== 'Cardio').map(g => [g, g])], dos: true },
   { k: 'evitar', t: '¿Hay alguna zona que quieras evitar?', sub: 'Se quitan los ejercicios que más la cargan. Si tienes una lesión, consulta antes con un profesional.', ops: () => [['', 'Ninguna'], ...Object.entries(EVITAR).map(([v, [t]]) => [v, t])] },
 ];
@@ -153,7 +187,7 @@ function pantallaPreguntas(q) {
   app.removeAttribute('data-w');
   let i = Math.max(0, (+q.get('s') || 1) - 1);
   const faltaCuerpo = !pesos().length || !db.cuerpo.alt;
-  if (i === 0 && !resp.busca && db.plan) { const { busca, nivel, dias, min, prio, evitar } = db.plan; resp = { busca, nivel, dias, min, prio, evitar }; }
+  if (i === 0 && !resp.dias && db.plan) { const { enfasis, estilo, cardio, nivel, dias, min, prio, evitar } = db.plan; resp = { ...(enfasis ? { enfasis, estilo, cardio } : {}), nivel, dias, min, prio, evitar }; }
   if (PREGUNTAS.slice(0, i).some(p => resp[p.k] === undefined)) { location.replace('#/planificar/nuevo'); return; }
   const P = PREGUNTAS[i], total = PREGUNTAS.length + (faltaCuerpo ? 1 : 0), atras = i ? `#/planificar/nuevo?s=${i}` : '#/planificar';
   const sigue = () => i + 1 < total ? location.hash = `#/planificar/nuevo?s=${i + 2}` : crear();
@@ -180,7 +214,7 @@ function pantallaPreguntas(q) {
     app.innerHTML = cab + `<h1>${P.t}</h1><form class="panel dias-plan"><div class="chips">${['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d, n) => `<label><input type="checkbox" value="${n + 1}" aria-label="${d}"${resp.dias?.includes(n + 1) ? ' checked' : ''}><span aria-hidden="true">${'LMXJVSD'[n]}</span></label>`).join('')}</div>
     <p class="muted" id="reparto"></p><p id="err" role="alert"></p><button class="main">Siguiente</button></form>`;
     const leidos = () => [...app.querySelectorAll('.chips input:checked')].map(c => +c.value);
-    const ver = () => { const n = leidos().length; $('#err').textContent = ''; $('#reparto').textContent = !n ? 'Marca los días que puedas cumplir casi siempre.' : n > 6 ? '' : n < 3 ? 'Cuerpo entero (Mix) cada día.' : n === 4 ? 'Push, Pull, Pierna y Mix.' : n === 3 ? 'Push, Pull y Pierna.' : 'Push, Pull y Pierna, y se vuelve a empezar.'; };
+    const ver = () => { const n = leidos().length; $('#err').textContent = ''; $('#reparto').textContent = !n ? 'Marca los días que puedas cumplir casi siempre.' : n > 6 ? '' : n < 3 ? `Cuerpo entero (Mix) cada día${{ torso: ', con más torso', pierna: ', con más pierna y glúteo', igual: '' }[resp.enfasis]}.` : `Por orden: ${REPARTO[resp.enfasis][n].split(' ').map(r => nEntreno(tipoDe(r))).join(', ')}.`; };
     ver(); app.querySelectorAll('.chips input').forEach(c => { c.onchange = ver; });
     $('form').onsubmit = ev => {
       ev.preventDefault(); const d = leidos();
@@ -207,7 +241,7 @@ function pantallaPlanificar(q) {
   const sube = acabado ? Object.values(db.dias).flatMap(d => Object.keys(d.ex)).filter((x, i, a) => a.indexOf(x) === i).map(id => progreso(ejercicio(id), pl.ini)).filter(Boolean) : [];
   const fuera = ob.filter(o => C.obj.some(x => x.o === o) && o.dias.some(d => !pl.dias.includes(d)));
   app.innerHTML = `${btnInfo}<h1>Planificar</h1>
-  <section class="panel resumen-plan"><p><strong>${BUSCA[pl.busca][0]}</strong><span>${acabado ? 'Terminado' : C.sem < 1 ? 'Empieza el lunes' : `Semana ${act} de ${C.semanas}`}</span></p>
+  <section class="panel resumen-plan"><p><strong>${pl.enfasis ? pl.enfasis === 'igual' ? ENFASIS.igual[0] : `Más ${ENFASIS[pl.enfasis][0].toLowerCase()}` : BUSCA[pl.busca]}</strong><span>${acabado ? 'Terminado' : C.sem < 1 ? 'Empieza el lunes' : `Semana ${act} de ${C.semanas}`}</span></p>
   <div class="barra" role="img" aria-label="Semana ${act} de ${C.semanas}"><i style="width:${acabado ? 100 : 100 * (act - 1) / C.semanas}%"></i></div>
   <p class="muted">${acabado ? `Has hecho ${hechas} de ${pl.dias.length ? C.ses.length : 0} entrenos.${sube.length ? ` Mejoras en ${sube.filter(x => x.va > 0).length} de ${pl_(sube.length)}.` : ''}` : `${pasadas.length ? `Has hecho ${hechas} de ${pasadas.length}. ` : ''}Hasta el ${larga(C.fin)}.`}</p>
   ${acabado ? '<button class="main" id="seguir">Seguir 12 semanas más</button>' : ''}</section>
