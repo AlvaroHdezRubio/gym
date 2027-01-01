@@ -101,3 +101,9 @@ def f(t):
     d=u(h-tb); cil(tb+d*.035,tb+d*.095,.052,MT['negro'],32); cable(P,tb+d*.06+u(P-tb)*.05)
     tubo([(-.26,1.12,.50),(.26,1.12,.50)],.016,'metal'); [viga((s*.2,1.12,.50),(s*.2,1.12,.64),.04) for s in(1,-1)]
     return pose(r,R0,manos(lambda s:dict(agarre=(s*.19,1.12,.50),mano=(0,.1,1),palma=(0,-1,.1),codo=(s*.6,.9,-.3))),{1:dict(tobillo=tb,rodilla=h+v3(.03,-.4,1),pie=(.05,math.sin(an)*.9-.15,math.cos(an)),suelo=(0,math.cos(an),-math.sin(an)*.9+.15)),-1:dict(tobillo=(-.10,.073,-.02),rodilla=(-.13,.6,2),pie=(-.1,0,1))},cuello=-16)
+
+@ej('hip-thrust','gluteo','isquios cuadriceps',VERDE,84,3)
+def f(t):
+    R0=inc(L(-38,-90,t)); ap=v3(0,.43,0); r=ap-R0@(v3(0,.43,-.11)-H('root')); b=tr(r,R0,(0,.03,.185)); barra(b,1.8,((.15,.05),(.15,.05))); cil(b-X1*.2,b+X1*.2,.045,MT['acol'],32)
+    caja((0,.385,-.16),(1.05,.08,.36),MT['acol'],.025); [viga((s*.38,0,-.16),(s*.38,.35,-.16)) for s in(1,-1)]; [viga((s*.38,.03,-.34),(s*.38,.03,.0)) for s in(1,-1)]
+    return pose(r,R0,manos(lambda s:dict(agarre=b+X1*s*.33,mano=(0,-.25,1),palma=(0,-1,-.25),codo=(s*.8,.2,-.3))),manos(lambda s:dict(tobillo=(s*.17,.073,.90),rodilla=(s*.25,1.6,1.0),pie=(s*.2,0,1))),cuello=L(14,30,t),clav=(0,0))

@@ -52,3 +52,7 @@ escaladora
 sentadilla-bulgara
 remo-bajo
 patada-gluteo
+hip-thrust
+curl-martillo
+press-hombro-mancuernas
+plancha

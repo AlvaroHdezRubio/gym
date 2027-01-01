@@ -119,6 +119,8 @@ const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 const esCardio = e => e.m === 'Cardio';
 // En abdomen solo se apuntan repes, salvo los que llevan peso
 const conCarga = e => !esCardio(e) && (e.id === 'oblicuos-banco' || !e.m.startsWith('Abdomen'));
+// La plancha se apunta en segundos en vez de repes
+const enSegundos = e => e.id === 'plancha';
 const nEntreno = w => ENTRENOS[w]?.name || 'Otro';
 const nSeries = n => pl(n, 'serie', 'series');
 const nRepes = n => pl(n, 'rep', 'repes');
@@ -127,8 +129,10 @@ const suma = sets => sets.reduce((t, s) => t + s.r, 0);
 const maxKg = sets => Math.max(...sets.map(s => s.kg));
 const serie = s => s.kg ? `${kg(s.kg)}\u00a0kg\u00a0×\u00a0${s.r}` : nRepes(s.r);
 const tramo = s => `${s.r}\u00a0min`;
+const aguante = s => `${s.r}\u00a0s`;
+const nVeces = (e, n) => enSegundos(e) ? aguante({ r: n }) : nRepes(n);
 // Resumen de un ejercicio en un día: «62,5 kg, 29 repes» o «30 min»
-const enBreve = (e, sets) => esCardio(e) ? tramo({ r: suma(sets) }) : `${maxKg(sets) ? kg(maxKg(sets)) + ' kg, ' : ''}${nRepes(suma(sets))}`;
+const enBreve = (e, sets) => esCardio(e) ? tramo({ r: suma(sets) }) : `${maxKg(sets) ? kg(maxKg(sets)) + ' kg, ' : ''}${nVeces(e, suma(sets))}`;
 const ICO = {
   atras: '<path d="M15 5l-7 7 7 7"/>', ir: '<path d="M9 5l7 7-7 7"/>', mas: '<path d="M12 5v14M5 12h14"/>', menos: '<path d="M5 12h14"/>',
   papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
@@ -264,7 +268,7 @@ function pantallaInicio() {
 /* ---------- Entreno: elegir ejercicio ---------- */
 function fila(e, w) {
   const h = historial(e.id), dia = h[0]?.f === hoy() ? h[0] : null;
-  const info = dia ? `<span class="last ok">Hoy: ${esCardio(e) ? '' : nSeries(dia.sets.length) + ', '}${esCardio(e) ? enBreve(e, dia.sets) : nRepes(suma(dia.sets))}</span>`
+  const info = dia ? `<span class="last ok">Hoy: ${esCardio(e) ? '' : nSeries(dia.sets.length) + ', '}${esCardio(e) ? enBreve(e, dia.sets) : nVeces(e, suma(dia.sets))}</span>`
     : h[0] ? `<span class="last">${corta(h[0].f)}: ${enBreve(e, h[0].sets)}</span>` : '';
   return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
 }
@@ -335,28 +339,28 @@ function pantallaEjercicio(id, q) {
   if (edit !== null && !sets[edit]) edit = null;
   const meta = f === hoy() && db.objetivos.find(o => o.id === id), P = meta && plan(meta, h, f), toca = P && !P.logro && P.hoy;
   const C0 = f === hoy() ? calendarioPlan() : null, s0 = C0?.de(f), x0 = s0 && !toca && ejerciciosDe(s0, C0).find(x => x.id === id && !x.obj), sug = x0 && sugerir(x0);
-  const base = edit !== null ? sets[edit] : sets.at(-1) || toca || (sug && sug.kg !== undefined && sug) || antes?.sets[0] || { kg: e.corporal ? 0 : 20, r: 10 };
-  const propio = db.propios.includes(e), C = esCardio(e), K = conCarga(e), uno = C ? 'Tramo' : 'Serie', nUnos = C ? nTramos : nSeries, txt = C ? tramo : serie;
+  const base = edit !== null ? sets[edit] : sets.at(-1) || toca || (sug && sug.kg !== undefined && sug) || antes?.sets[0] || { kg: e.corporal ? 0 : 20, r: enSegundos(e) ? 30 : 10 };
+  const propio = db.propios.includes(e), C = esCardio(e), K = conCarga(e), uno = C ? 'Tramo' : 'Serie', nUnos = C ? nTramos : nSeries, S = enSegundos(e), txt = C ? tramo : S ? aguante : serie, uds = C ? 'min' : S ? 's' : 'repes';
   const marca = h.length && mejorMarca(h, C);
   const b0 = C && edit === null && !sets.length ? sug || antes?.sets[0] || { kg: 0, r: 20 } : base;
-  const celdas = s => `${!K ? `<span><b>${s.r}</b> <small>${C ? 'min' : 'repes'}</small></span><span></span>` : `<span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>`}`;
+  const celdas = s => `${!K ? `<span><b>${s.r}</b> <small>${uds}</small></span><span></span>` : `<span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>`}`;
 
   app.innerHTML = cabecera(e.name, volverDe(q) ? volverDe(q) : q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
   + `<section class="ficha"><div class="figs">${animacion(e)}</div>
     <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
-  ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : 'Más repes en una serie'}<small>${corta(marca.f)}</small></span><b class="num">${C ? marca.r + ' min' : !K ? nRepes(marca.r) : marca.kg ? `${kg(marca.kg)} kg × ${marca.r}` : `${nRepes(marca.r)}`}</b></p>` : ''}
+  ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : S ? 'Más tiempo en una serie' : 'Más repes en una serie'}<small>${corta(marca.f)}</small></span><b class="num">${C ? marca.r + ' min' : !K ? nVeces(e, marca.r) : marca.kg ? `${kg(marca.kg)} kg × ${marca.r}` : `${nRepes(marca.r)}`}</b></p>` : ''}
   ${toca ? `<a class="toca" href="#/objetivo/${id}"><b>Hoy: ${receta(toca)}</b><span>${toca.intento ? 'Intento de tu objetivo. ' : ''}Calienta antes: ${calentar(toca)}</span></a>` : ''}
   ${sug ? `<div class="toca"><b>Hoy: ${sug.txt}</b><span>${sug.nota}</span></div>` : ''}
   <section class="panel">
     <h2>${uno} ${edit !== null ? edit + 1 : sets.length + 1}${edit !== null ? '<small>Corrigiendo</small>' : K && e.corporal ? '<small>0 kg = solo tu peso</small>' : K ? `<select id="modo" aria-label="Cómo apuntas el peso">${[['', '¿Total o por lado?'], ['total', 'Peso total'], ['lado', 'Peso por lado']].map(([v, t]) => `<option value="${v}"${(db.ajustes[id] || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}</h2>
-    ${K ? control('kg', 2.5, b0.kg, 'kilos', 'kg') : ''}${C ? control('r', 5, b0.r, 'minutos', 'min') : control('r', 1, b0.r, 'repeticiones', 'repes')}
+    ${K ? control('kg', 2.5, b0.kg, 'kilos', 'kg') : ''}${C ? control('r', 5, b0.r, 'minutos', 'min') : S ? control('r', 5, b0.r, 'segundos', 's') : control('r', 1, b0.r, 'repeticiones', 'repes')}
     <button class="main" id="ok">${edit !== null ? 'Guardar cambio' : `Guardar ${uno.toLowerCase()} ${sets.length + 1}`}</button>
     ${edit !== null ? `<div class="dos"><button class="sec" id="no">Cancelar</button><button class="sec" id="del">Borrar ${uno.toLowerCase()}</button></div>` : ''}
     ${sets.length ? `<ol class="series">${sets.map((s, i) => `<li><button data-s="${i}" class="${i === edit ? 'on' : ''}" aria-label="Corregir ${uno.toLowerCase()} ${i + 1}: ${txt(s)}"><small>${uno} ${i + 1}</small>${celdas(s)}${ico('lapiz')}</button></li>`).join('')}</ol>
-    <p class="total"><span>Total, ${nUnos(sets.length)}</span><span><b class="num">${suma(sets)}</b> ${C ? 'min' : 'repes'}</span></p>` : ''}
+    <p class="total"><span>Total, ${nUnos(sets.length)}</span><span><b class="num">${suma(sets)}</b> ${uds}</span></p>` : ''}
   </section>
   ${antes ? `<h2>${f === hoy() ? 'Último día' : 'Día anterior'}: ${corta(antes.f).toLowerCase()}</h2>
-  <section class="panel"><ol class="series fijas">${antes.sets.map((s, i) => `<li><small>${uno} ${i + 1}</small>${celdas(s)}</li>`).join('')}</ol>${antes.sets.length > 1 ? `<p class="total"><span>Total, ${nUnos(antes.sets.length)}</span><span><b class="num">${suma(antes.sets)}</b> ${C ? 'min' : 'repes'}</span></p>` : ''}</section>`
+  <section class="panel"><ol class="series fijas">${antes.sets.map((s, i) => `<li><small>${uno} ${i + 1}</small>${celdas(s)}</li>`).join('')}</ol>${antes.sets.length > 1 ? `<p class="total"><span>Total, ${nUnos(antes.sets.length)}</span><span><b class="num">${suma(antes.sets)}</b> ${uds}</span></p>` : ''}</section>`
     : h.length ? '' : `<p class="muted" style="margin-top:14px">La próxima vez verás aquí lo que hiciste hoy, serie a serie.</p>`}
   ${h.length ? `<a class="sec full" href="#/progreso/${id}?w=${w || 'todos'}">Ver historial y progreso</a>` : ''}
   ${propio ? `<a class="sec full" href="#/nuevo?w=${w}&id=${id}">Cambiar nombre o músculo</a>` : ''}`;
@@ -373,7 +377,7 @@ function pantallaEjercicio(id, q) {
     const s = { kg: Math.round((K ? val('kg') : 0) * 100) / 100, r: val('r') }, hora = edit !== null ? sets[edit].h : f === hoy() ? Math.floor(Date.now() / 1000) : 0;
     if (hora) s.h = hora;
     if (!(s.kg >= 0 && s.kg < 1000)) { aviso('Revisa el peso: tiene que ser un número'); return $('#kg').focus(); }
-    if (!(Number.isInteger(s.r) && s.r > 0)) { aviso(C ? 'Revisa los minutos: tienen que ser un número entero' : 'Revisa las repes: tiene que ser un número entero'); return $('#r').focus(); }
+    if (!(Number.isInteger(s.r) && s.r > 0)) { aviso(C ? 'Revisa los minutos: tienen que ser un número entero' : S ? 'Revisa los segundos: tienen que ser un número entero' : 'Revisa las repes: tiene que ser un número entero'); return $('#r').focus(); }
     const tope = Math.max(-1, ...h.flatMap(x => x.f === f ? [] : x.sets.map(t => t.kg))), deHoy = sets.length ? maxKg(sets) : -1;
     const record = K && tope >= 0 && s.kg > tope && s.kg > deHoy;
     const n = edit !== null ? edit : sets.length;
@@ -381,7 +385,7 @@ function pantallaEjercicio(id, q) {
       const dia = db.dias[f] ||= { w: W ? w : '', ex: {} };
       if (W && !q.get('d')) dia.w = w;
       (dia.ex[id] ||= [])[n] = s;
-    }, record ? `Nuevo peso máximo: ${kg(s.kg)} kg` : C ? `Guardado: ${tramo(s)}` : `Serie ${n + 1} guardada: ${serie(s)}`);
+    }, record ? `Nuevo peso máximo: ${kg(s.kg)} kg` : C ? `Guardado: ${tramo(s)}` : `Serie ${n + 1} guardada: ${txt(s)}`);
     navigator.storage?.persist?.();
   };
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { edit = +b.dataset.s; pintar(); $('.panel').scrollIntoView({ block: 'start' }); });
@@ -423,7 +427,7 @@ function pantallaProgreso(q) {
   const hechos = [...new Set(Object.values(db.dias).flatMap(d => Object.keys(d.ex)))].map(ejercicio);
   const l = hechos.map(e => progreso(e, desde)).filter(Boolean).sort((a, b) => b.pct - a.pct), de = v => l.filter(x => x.va === v);
   const sem = semanas(), pasadas = sem.slice(0, -1), max = Math.max(1, ...sem.map(s => s.n));
-  const fila = ({ e, a, b, pct, va }) => { const t = esCardio(e) ? tramo : serie;
+  const fila = ({ e, a, b, pct, va }) => { const t = esCardio(e) ? tramo : enSegundos(e) ? aguante : serie;
     return `<a class="linea avance" href="#/progreso/${e.id}"><span><strong>${esc(e.name)}</strong><span class="muted">${t(a)} <span aria-label="a">→</span> <b class="ahora">${t(b)}</b></span></span><b class="num">${ico(va > 0 ? 'sube' : va < 0 ? 'baja' : 'igual')}${signo(pct)}</b></a>`; };
   const ps = pesos(), u = ps.at(-1);
   app.innerHTML = `${btnInfo}<h1>Progreso</h1>
@@ -440,7 +444,7 @@ function pantallaHistorial(id, q) {
   const e = ejercicio(id), h = historial(id), w = q.get('w'), C = esCardio(e), K = conCarga(e), nUnos = C ? nTramos : nSeries, wc = ENTRENOS[w] ? w : wDe(id);
   if (ENTRENOS[wc]) app.dataset.w = wc; else app.removeAttribute('data-w');
   app.innerHTML = cabecera(e.name, w ? `#/e/${id}?w=${w}` : '#/progreso')
-  + (h.length ? resumen(h, C, K) + `<h2>Todos los días</h2><div class="list dias">${h.map(x => `<div class="reg"><button class="dia" data-f="${x.f}"><span class="cab"><span>${corta(x.f)}</span><b>${C ? `${suma(x.sets)} min` : !K ? nRepes(suma(x.sets)) : maxKg(x.sets) ? `máx. ${kg(maxKg(x.sets))} kg` : 'Peso corporal'}</b></span>
+  + (h.length ? resumen(h, C, K, enSegundos(e)) + `<h2>Todos los días</h2><div class="list dias">${h.map(x => `<div class="reg"><button class="dia" data-f="${x.f}"><span class="cab"><span>${corta(x.f)}</span><b>${C ? `${suma(x.sets)} min` : !K ? nVeces(e, suma(x.sets)) : maxKg(x.sets) ? `máx. ${kg(maxKg(x.sets))} kg` : 'Peso corporal'}</b></span>
     ${C ? `<span class="muted">${nTramos(x.sets.length)}</span>` : `<span class="sets">${x.sets.map(s => `<i>${s.kg ? `${kg(s.kg)} × ${s.r}` : s.r}</i>`).join('')}</span><span class="muted">${nSeries(x.sets.length)}${K ? `, ${suma(x.sets)} repes en total` : ''}</span>`}</button><button class="borrar" data-b="${x.f}" aria-label="Borrar el registro: ${corta(x.f)}">${ico('papelera')}</button></div>`).join('')}</div>`
     : '<p>No hay nada apuntado de este ejercicio.</p>');
   app.querySelectorAll('.dia').forEach(b => b.onclick = () => { location.hash = `#/e/${id}?w=${w || db.dias[b.dataset.f].w || 'todos'}&d=${b.dataset.f}&v=progreso/${id}${w ? '&e=1' : ''}`; });
@@ -452,25 +456,25 @@ function pantallaHistorial(id, q) {
       if (!Object.keys(db.dias[d].ex).length) delete db.dias[d];
     }, 'Registro borrado');
   });
-  grafico(h, C);
+  grafico(h, C, enSegundos(e));
 }
-function resumen(h, C, K) {
+function resumen(h, C, K, S) {
   const graf = h.length > 1 ? '<div class="graf"></div>' : '', top = h.reduce((a, x) => suma(x.sets) > suma(a.sets) ? x : a);
   if (C) return `<dl class="resumen"><div><dt>Más tiempo en un día</dt><dd>${suma(top.sets)} <small>min</small></dd><p>${corta(top.f)}</p></div>
     <div><dt>En total</dt><dd>${suma(h.flatMap(x => x.sets))} <small>min</small></dd><p>${pl(h.length, 'día', 'días')}</p></div></dl>${graf}`;
   const all = h.flatMap(x => x.sets.map(s => ({ ...s, f: x.f })));
   const pk = all.reduce((a, s) => s.kg > a.kg || (s.kg === a.kg && s.r > a.r) ? s : a);
   const pr = all.reduce((a, s) => s.r > a.r || (s.r === a.r && s.kg > a.kg) ? s : a);
-  if (!K) return `<dl class="resumen"><div><dt>Más repes en una serie</dt><dd>${pr.r}</dd><p>${corta(pr.f)}</p></div>
-    <div><dt>Más repes en un día</dt><dd>${suma(top.sets)}</dd><p>${corta(top.f)}</p></div></dl>${graf}`;
+  if (!K) return `<dl class="resumen"><div><dt>Más ${S ? 'tiempo' : 'repes'} en una serie</dt><dd>${pr.r}${S ? ' <small>s</small>' : ''}</dd><p>${corta(pr.f)}</p></div>
+    <div><dt>Más ${S ? 'tiempo' : 'repes'} en un día</dt><dd>${suma(top.sets)}${S ? ' <small>s</small>' : ''}</dd><p>${corta(top.f)}</p></div></dl>${graf}`;
   return `<dl class="resumen"><div><dt>Peso máximo</dt><dd>${pk.kg ? `${kg(pk.kg)} <small>kg</small>` : 'Corporal'}</dd><p>${nRepes(pk.r)}, ${corta(pk.f).toLowerCase()}</p></div>
   <div><dt>Más repes en una serie</dt><dd>${pr.r}</dd><p>${pr.kg ? `con ${kg(pr.kg)} kg` : 'sin peso extra'}</p></div></dl>${graf}`;
 }
 // Línea con el peso máximo de cada día (o las repes, si siempre es sin peso)
-function grafico(h, C) {
+function grafico(h, C, S) {
   const conPeso = !C && h.some(x => maxKg(x.sets));
   const pts = h.slice(0, 15).reverse().map(x => ({ f: x.f, v: C ? suma(x.sets) : conPeso ? maxKg(x.sets) : Math.max(...x.sets.map(s => s.r)) }));
-  linea(pts, C ? ' min' : conPeso ? ' kg' : ' repes', `${C ? 'Minutos' : conPeso ? 'Peso máximo' : 'Máximo de repes'} por día`);
+  linea(pts, C ? ' min' : conPeso ? ' kg' : S ? ' s' : ' repes', `${C ? 'Minutos' : conPeso ? 'Peso máximo' : S ? 'Máximo de segundos' : 'Máximo de repes'} por día`);
 }
 // pts: [{ f, v }] del más antiguo al más nuevo
 function linea(pts, u, titulo) {
@@ -611,12 +615,12 @@ function pantallaDia(f, q) {
     return;
   }
   if (dia.w) app.dataset.w = dia.w; else app.removeAttribute('data-w');
-  const ex = Object.entries(dia.ex), de = c => ex.filter(([id]) => esCardio(ejercicio(id)) === c).flatMap(([, s]) => s), sets = de(false), min = suma(de(true));
+  const ex = Object.entries(dia.ex), de = c => ex.filter(([id]) => esCardio(ejercicio(id)) === c).flatMap(([, s]) => s), sets = de(false), min = suma(de(true)), repes = suma(ex.filter(([id]) => !esCardio(ejercicio(id)) && !enSegundos(ejercicio(id))).flatMap(([, s]) => s));
   const t = duracion(dia), E = esfuerzo(f);
   const cifra = (n, s, p) => n ? `<span><b class="num">${n}</b> ${n === 1 ? s : p}</span>` : '';
   app.innerHTML = cabecera(nEntreno(dia.w), volver, !!dia.w)
   + `<p class="sub">${fmt(f, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-  <p class="cifras">${cifra(ex.length, 'ejercicio', 'ejercicios')}${cifra(sets.length, 'serie', 'series')}${cifra(suma(sets), 'rep', 'repes')}${cifra(min, 'min de cardio', 'min de cardio')}</p>
+  <p class="cifras">${cifra(ex.length, 'ejercicio', 'ejercicios')}${cifra(sets.length, 'serie', 'series')}${cifra(repes, 'rep', 'repes')}${cifra(min, 'min de cardio', 'min de cardio')}</p>
   ${t || E ? `<section class="panel dia-nota"><div>${t ? `<span><small>Tiempo</small><b class="num">${horas(t)}</b></span>` : ''}${E ? `<span><small>Esfuerzo${f === hoy() ? ', de momento' : ''}</small><b class="num">${E.nota}</b></span>` : ''}</div>
   ${E ? `<p>${E.nota >= 103 ? 'Más de lo que sueles hacer.' : E.nota > 97 ? 'Como sueles hacer.' : 'Menos de lo que sueles hacer.'} <span class="muted">100 es lo normal en ti.</span></p>
   <details><summary>Ver por ejercicio${ico('ir')}</summary><ul>${E.partes.map(x => `<li><span>${esc(x.e.name)}</span><b class="num">${signo(Math.round(100 * x.p) - 100)}</b></li>`).join('')}${E.nuevos.map(e => `<li><span>${esc(e.name)}</span><span class="muted">Primera vez</span></li>`).join('')}</ul><p class="muted">Cada ejercicio se compara con la media de sus últimos días (hasta 4): mitad por tu mejor serie, mitad por el total de kilos y repes. En cardio, por los minutos.</p></details>` : ''}</section>` : ''}

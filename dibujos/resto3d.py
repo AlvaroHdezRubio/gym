@@ -110,3 +110,9 @@ def f(t):
         else: k_=(x-.62)/.38; q0=1-1.24; sm=k_*k_*(3-2*k_); q=q0+(1-q0)*sm; y=.30+q*h+.13*math.sin(math.pi*k_); z=-.10+q*dz-.07*math.sin(math.pi*k_); g=-40*(1-k_)
         gr=math.radians(g); pi[s]=dict(tobillo=(s*.10,y+.073+(.06*abs(g)/40),z-.06),rodilla=(s*.13,1.2,3),pie=(0,math.sin(gr),math.cos(gr)),suelo=(0,math.cos(gr),-math.sin(gr)))
     return pose(v3(0,1.085+.012*math.cos(2*cic(t)),-.10),inc(10),manos(lambda s:dict(agarre=(s*.30,1.32,.28),mano=(0,-.35,1),palma=(0,-1,-.35),codo=(s*.6,1.0,-.6))),pi,cuello=-6)
+
+@ej('plancha','abdomen oblicuo','hombro gluteo',AMBAR,66,14,True)
+def f(t):
+    # quieto: solo se nota la respiración
+    o=.008*(1-math.cos(cic(t))); esterilla(-1.0,1.05); r=v3(0,.285+o,0); R0=inc(84.5); sh=tr(r,R0,(0,.555,0))
+    return pose(r,R0,manos(lambda s:dict(agarre=(s*.13,.065,sh[2]+.33),mano=(-s*.12,0,1),palma=(-s,0,-.12),codo=(s*.25,-.6,sh[2]-.05),dedos=1)),manos(lambda s:dict(tobillo=(s*.09,.165,-.83),rodilla=(s*.1,-1,-.3),pie=(0,-.92,.38),suelo=(0,.38,.92))),cuello=-12)

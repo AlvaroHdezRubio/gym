@@ -89,3 +89,10 @@ def f(t):
         e,d,g=b(s); pal=v3(0,math.sin(a),math.cos(a)); return dict(agarre=g,mano=d,palma=pal,codo=e+v3(s*.15,-.1,-1))
     m=(b(1)[2]+b(-1)[2])/2; cil(m-X1*.32,m+X1*.32,.014,MT['metal']); [mango(m+X1*s*.21,X1) for s in(1,-1)]; cable(m,P)
     return pose(r,inc(0),manos(br),pies(.15,-.10,rx=.3,ry=.5),cuello=2)
+
+@ej('curl-martillo','biceps','',AZUL,48,12)
+def f(t):
+    a=math.radians(L(8,132,t)); r=v3(0,.89,0); br={}
+    for s in(1,-1):
+        sh=tr(r,inc(0),(s*.19,.555,0)); e=sh+u(v3(s*.14,-1,.02+.1*t))*.25; d=u(v3(s*.05,-math.cos(a),math.sin(a))); g=e+d*.345; manc(g,(0,math.sin(a),math.cos(a))); br[s]=dict(agarre=g,mano=d,palma=(-s,0,0),codo=e+v3(s*.15,-.1,-1))
+    return pose(r,inc(0),br,pies(.14,.02,rx=.25,ry=.7))

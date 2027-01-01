@@ -13,22 +13,22 @@ const BUSCA = {
 };
 const MINUTOS = { 45: '45 minutos', 60: '1 hora', 90: '1 hora y media' };
 const EVITAR = {
-  hombro: ['Hombro', ['press-banca', 'press-hombro-maquina', 'press-hombro-pie', 'fondos', 'triceps-catana', 'dominadas', 'laterales-mancuernas']],
+  hombro: ['Hombro', ['press-banca', 'press-hombro-maquina', 'press-hombro-pie', 'press-hombro-mancuernas', 'fondos', 'triceps-catana', 'dominadas', 'laterales-mancuernas']],
   rodilla: ['Rodilla', ['sentadilla', 'pendulum-squat', 'hack-squat', 'sentadilla-multipower', 'zancadas', 'sentadilla-bulgara', 'extension-cuadriceps', 'escaladora', 'cinta']],
   espalda: ['Espalda baja', ['peso-muerto-rumano', 'sentadilla', 'remo-ergometro', 'oblicuos-banco', 'rueda-abdominal', 'zancadas']],
 };
 // Huecos de cada entreno, por orden de importancia. «*»: principal. Se coge el que más hayas hecho.
 const HUECOS = {
-  push: ['* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* press-hombro-maquina press-hombro-pie', 'inclinado-mancuernas inclinado-multipower convergente-inclinado',
-    'laterales-mancuernas laterales-polea laterales-maquina', 'triceps-cuerda triceps-barra', 'aperturas-maquina aperturas-polea', 'triceps-catana fondos triceps-barra', 'crunch crunch-polea'],
+  push: ['* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* press-hombro-maquina press-hombro-pie press-hombro-mancuernas', 'inclinado-mancuernas inclinado-multipower convergente-inclinado',
+    'laterales-mancuernas laterales-polea laterales-maquina', 'triceps-cuerda triceps-barra', 'aperturas-maquina aperturas-polea', 'triceps-catana fondos triceps-barra', 'crunch crunch-polea plancha'],
   pull: ['* jalon-barra dominadas jalon-maquina', '* remo-espalda remo-maquina remo-bajo remo-t', 'frente-amplio', 'biceps-barra biceps-polea',
-    'remo-maquina remo-bajo remo-t remo-espalda', 'biceps-mancuerna biceps-polea', 'elevacion-piernas rueda-abdominal crunch-polea', 'jalon-maquina dominadas jalon-barra'],
+    'remo-maquina remo-bajo remo-t remo-espalda', 'biceps-mancuerna curl-martillo biceps-polea', 'elevacion-piernas rueda-abdominal crunch-polea plancha', 'jalon-maquina dominadas jalon-barra'],
   pierna: ['* sentadilla pendulum-squat hack-squat sentadilla-multipower prensa', '* peso-muerto-rumano curl-femoral-tumbado', 'prensa hack-squat pendulum-squat', 'curl-femoral-sentado curl-femoral-tumbado',
-    'extension-cuadriceps', 'gemelo', 'abductor zancadas sentadilla-bulgara patada-gluteo', 'aductor'],
+    'extension-cuadriceps', 'gemelo', 'abductor hip-thrust zancadas sentadilla-bulgara patada-gluteo', 'aductor'],
   mix: ['* prensa pendulum-squat sentadilla hack-squat', '* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* jalon-barra jalon-maquina dominadas', 'press-hombro-maquina laterales-polea laterales-maquina',
-    'curl-femoral-tumbado curl-femoral-sentado', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra', 'crunch crunch-polea'],
+    'curl-femoral-tumbado curl-femoral-sentado', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra', 'crunch crunch-polea plancha'],
   mixb: ['* peso-muerto-rumano curl-femoral-sentado', '* inclinado-mancuernas inclinado-multipower convergente-inclinado', '* remo-espalda remo-maquina remo-bajo remo-t', 'extension-cuadriceps zancadas sentadilla-bulgara abductor',
-    'laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna biceps-polea', 'triceps-barra triceps-cuerda', 'elevacion-piernas rueda-abdominal crunch-polea'],
+    'laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna curl-martillo biceps-polea', 'triceps-barra triceps-cuerda', 'elevacion-piernas rueda-abdominal crunch-polea plancha'],
 };
 const MAQUINA = /maquina|remo-bajo|remo-t|convergente|prensa|jalon|polea|cuerda|multipower|extension|curl-femoral|ductor/;
 const tipoDe = r => r === 'mixb' ? 'mix' : r;
@@ -56,7 +56,7 @@ function crearRutina({ busca, nivel, dias, min, prio, evitar }) {
       if (!id) continue;
       usados.add(id);
       const e = ejercicio(id);
-      l.push({ id, g: grupo(e), s: grupo(e) === 'Abdomen' ? [3, 10, 20] : [...series[principal ? 0 : 1]], principal });
+      l.push({ id, g: grupo(e), s: enSegundos(e) ? [3, 30, 60] : grupo(e) === 'Abdomen' ? [3, 10, 20] : [...series[principal ? 0 : 1]], principal });
     }
     const dentro = l.slice(0, cuantos), extraP = l.slice(cuantos).find(x => x.g === prio);
     if (extraP && k !== 'pierna') { const q = dentro.findLastIndex(x => !x.principal && x.g !== prio); if (q >= 0) dentro[q] = extraP; }
@@ -120,9 +120,9 @@ function sugerir(x) {
   const e = ejercicio(x.id), h = historial(x.id).find(d => d.f < hoy());
   if (x.obj) return { ...x.q, txt: receta(x.q), nota: `Por tu objetivo de ${tituloMeta(x.obj)}` };
   if (esCardio(e)) return { kg: 0, r: x.de, txt: `${x.de} min`, nota: 'A un ritmo en el que puedas hablar' };
-  const txt = `${nSeries(x.n)} de ${x.de} a ${x.a}`, W = h ? maxKg(h.sets) : 0;
+  const txt = `${nSeries(x.n)} de ${x.de} a ${x.a}${enSegundos(e) ? ' s' : ''}`, W = h ? maxKg(h.sets) : 0;
   if (!conCarga(e) || !W) return { kg: e.corporal || !conCarga(e) ? 0 : undefined, r: h ? Math.min(h.sets[0].r, x.a) : x.de, txt,
-    nota: e.corporal || !conCarga(e) ? (h ? `La última vez: ${h.sets.map(s => s.r).join(', ')}. Intenta alguna más` : 'Para cuando te sobren 1 o 2 repes') : 'Primera vez: elige un peso con el que te sobren 2 repes' };
+    nota: e.corporal || !conCarga(e) ? (h ? `La última vez: ${h.sets.map(s => s.r).join(', ')}${enSegundos(e) ? ' s. Intenta aguantar algo' : '. Intenta alguna'} más` : enSegundos(e) ? 'Para cuando empieces a perder la postura' : 'Para cuando te sobren 1 o 2 repes') : 'Primera vez: elige un peso con el que te sobren 2 repes' };
   const top = h.sets.filter(s => s.kg === W), paso = W < 20 ? 1 : 2.5, sinHacer = Math.floor(entre(h.f, hoy()) / 7);
   let k = W, nota = `Repite peso hasta llegar a ${x.a} en todas las series`, r = Math.max(x.de, Math.min(x.a, top[0].r));
   if (sinHacer > 3) { k = Math.min(W, redondo(W * .9)); nota = `Llevas ${sinHacer} semanas sin hacerlo: empieza más suave`; r = x.de; }

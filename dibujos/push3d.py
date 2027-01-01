@@ -89,15 +89,16 @@ def f(t):
 def f(t):
     a,g=lateral(1,t,-12,86,.16); P=v3(-.68,.16,.12); pila((-.8,.0),(0,0,1),.3*t,alto=1.75); polea(P,(0,0,1)); cable(P,g); mango(g,(0,0,1))
     return de_pie({1:a,-1:dict(agarre=(-.185,1.0,.06),mano=(.5,-.6,.6),palma=(.8,.2,-.35),codo=(-.9,1.1,-.2),dedos=.3)},{1:(L(0,12,t),0),-1:(0,0)})
-@ej('laterales-maquina','hombro','trapecio',ROJO,30,24)
+@ej('laterales-maquina','hombro_lat hombro','trapecio',ROJO,30,16)
 def f(t):
-    a=math.radians(L(14,86,t)); br={}
+    # de pie, cada mano coge el mango que sale de su palanca; sin almohadillas
+    a=math.radians(L(13,86,t)); r=v3(0,.89,.02); R0=inc(3); br={}; pz=-.36
     for s in(1,-1):
-        d=v3(s*math.sin(a),-math.cos(a),0); sh=v3(s*.19,1.03,-.03); e=sh+d*.25; up=v3(s*math.cos(a),math.sin(a),0); g=e+v3(0,0,.33)+d*.03
-        br[s]=dict(agarre=g,mano=v3(0,0,1),palma=(-up),codo=e+d+v3(0,0,-.5)); c=e+up*.085+v3(0,0,.10)-d*.02; R=np.stack([d,up,np.cross(d,up)],1); caja(c,(.13,.07,.28),MT['acol'],.03,R)
-        p=v3(s*.19,1.03,-.42); tubo([p,c+up*.055+v3(0,0,-.55)*0+v3(0,0,-.42-c[2]),c+up*.055+v3(0,0,.1)],.018); cil(p-v3(0,0,.06),p+v3(0,0,.04),.04,MT['metal']); mango(g,d)
-        tubo([c+up*.03+v3(0,0,.1),g+up*.03-v3(0,0,.02)],.012)
-    viga((-.3,1.03,-.48),(.3,1.03,-.48)); pila((0,-.55),X1,.22*t,alto=1.5); return sentado(br,3,(L(0,12,t),0),y1=.66)
+        sh=tr(r,R0,(s*.19,.555,0)); d=v3(s*math.sin(a),-math.cos(a),0); g=sh+d*.585+v3(0,0,.05); br[s]=dict(agarre=g,mano=u(d+v3(0,0,.08)),palma=v3(-s*math.cos(a),-math.sin(a),0),codo=sh+d*.3+v3(0,0,-1))
+        p=v3(s*.19,sh[1],pz); q=p+d*.585; tubo([p,q,g-v3(0,0,.07)],.02); mango(g,(0,0,1),.16); cil(p-v3(0,0,.07),p+v3(0,0,.05),.045,MT['metal']); tubo([p,p-d*.16],.02); disco(p-d*.16,(0,0,1),.05,.05)
+    y=tr(r,R0,(0,.555,0))[1]; viga((-.24,y,pz-.07),(.24,y,pz-.07)); viga((0,y,pz-.07),(0,y,-.62)); pila((0,-.64),X1,.24*t,alto=1.72); viga((-.38,.03,-.5),(.38,.03,-.5)); viga((0,.03,-.5),(0,.03,-.1)); caja((0,.03,.05),(.62,.06,.50),MT['negro'],.01)
+    for s in(1,-1): viga((s*.22,.03,-.45),(s*.22,y,pz-.07),.05)
+    return pose(r+v3(0,.055,0),R0,{s:dict(br[s],agarre=br[s]['agarre']) for s in(1,-1)},pies(.14,.03,y=.133,rx=.25,ry=.7),clav=(L(0,12,t),0))
 @ej('triceps-cuerda','triceps','',ROJO,112,14)
 def f(t): return triceps(t,True)
 def triceps(t,cuerda):
@@ -131,3 +132,8 @@ def f(t):
         viga((s*.30,.03,-.6),(s*.30,.03,.5))
     viga((-.3,.03,-.55),(.3,.03,-.55))
     return pose(r,R0,manos(lambda s:dict(agarre=(s*.30,1.10,.04),mano=(s*.55,-.75,.25),palma=(-s*.6,-.7,0),codo=(s*.55,1.25,-1.2))),manos(lambda s:dict(tobillo=(s*.07,y-.62,-.42),rodilla=(s*.1,y-.5,1),pie=(0,-1,-.5),suelo=(0,-.3,1))),esp=(2,2,2,2,0),cuello=-8,clav=(L(-8,6,t),0))
+
+@ej('press-hombro-mancuernas','hombro','triceps trapecio',ROJO,36,14)
+def f(t):
+    g=lambda s:v3(s*L(.40,.20,t),L(1.13,1.67,t),L(.05,-.02,t)); [manc(g(s)) for s in(1,-1)]
+    return sentado(manos(lambda s:dict(agarre=g(s),mano=(0,1,-.03),palma=(0,.03,1),codo=(s*1.0,.3,.25))),8,(L(0,10,t),0))
