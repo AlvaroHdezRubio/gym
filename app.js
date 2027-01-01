@@ -336,6 +336,13 @@ function botonesMasMenos() {
     i.onkeydown = ev => { if (ev.key === 'Enter') i.id === 'kg' && $('#r') ? $('#r').focus() : (i.blur(), $('#ok').click()); };
   });
 }
+const dTec = $('#tecnica');
+dTec.onclick = ev => { if (ev.target === dTec || ev.target.closest('button')) dTec.close(); };
+function verTecnica(e) {
+  $('#tec-t').textContent = e.name;
+  $('dl', dTec).innerHTML = ['Colócate', 'Hazlo', 'Evita'].map((t, i) => `<div><dt>${t}</dt><dd>${esc(TECNICA[e.id][i])}</dd></div>`).join('');
+  dTec.showModal(); dTec.scrollTop = 0;
+}
 // La nota se cambia en una ventana y solo se repinta ella, para no perder el peso o las repes que estés poniendo
 function activarNota(id, nombre) {
   const ver = () => { const n = db.notas[id]; $('#nota').hidden = !n; $('#sin-nota').hidden = !!n; $('#nota span').textContent = n || ''; };
@@ -367,7 +374,7 @@ function pantallaEjercicio(id, q) {
   const celdas = s => `${!K ? `<span><b>${s.r}</b> <small>${uds}</small></span><span></span>` : `<span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>`}`;
 
   app.innerHTML = cabecera(e.name, volverDe(q) ? volverDe(q) : q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
-  + `<section class="ficha"><div class="figs">${animacion(e)}</div>
+  + `<section class="ficha">${TECNICA[id] ? `<button class="figs" id="como" aria-label="Cómo se hace: ${esc(e.name)}" aria-haspopup="dialog">${animacion(e)}${ico('info')}</button>` : `<div class="figs">${animacion(e)}</div>`}
     <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div><div id="sin-nota"><dt>Nota</dt><dd><button class="anadir-nota">Añadir</button></dd></div></dl></section>
   <button class="nota" id="nota" aria-label="Cambiar la nota"><span></span>${ico('lapiz')}</button>
   ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : S ? 'Más tiempo en una serie' : 'Más repes en una serie'}<small>${corta(marca.f)}</small></span><b class="num">${C ? marca.r + ' min' : !K ? nVeces(e, marca.r) : marca.kg ? `${kg(marca.kg)} kg × ${marca.r}` : `${nRepes(marca.r)}`}</b></p>` : ''}
@@ -394,6 +401,7 @@ function pantallaEjercicio(id, q) {
 
   botonesMasMenos();
   activarNota(id, e.name);
+  if ($('#como')) $('#como').onclick = () => verTecnica(e);
   if ($('#modo')) $('#modo').onchange = ev => { if (ev.target.value) db.ajustes[id] = ev.target.value; else delete db.ajustes[id]; if (guardar() && sug) { const v = [$('#kg').value, $('#r').value]; pintar(); [$('#kg').value, $('#r').value] = v; } };
   const cambiar = (fn, msg) => cambiarDia(id, f, fn, msg);
   $('#ok').onclick = () => {

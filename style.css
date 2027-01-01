@@ -85,6 +85,13 @@ main h2{scroll-margin-top:12px}
 .ficha dl{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:0 0 36%}
 .ficha dt{font-size:14px;color:var(--ink2);line-height:1.2}
 .ficha dd{margin:0;font-weight:600;line-height:1.25}
+.ficha .figs{position:relative}
+button.figs>svg{position:absolute;right:8px;top:8px;width:20px;height:20px;color:#6b757e}
+#tecnica h2{outline:0;margin:0 0 12px;font-size:28px;line-height:1.1}
+#tecnica dl{display:grid;gap:12px;margin:0}
+#tecnica dt{font-size:15px;color:var(--ink2)}
+#tecnica dd{margin:1px 0 0;font-size:17px;line-height:1.35}
+#tecnica .muted{margin:14px 0}
 .anadir-nota{padding:0;min-height:32px;color:var(--ink2);font-weight:500;text-decoration:underline}
 .nota{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin:-6px 0 6px;padding:6px 2px;text-align:left;font-size:15px;line-height:1.35;color:var(--ink2)}
 .nota span{min-width:0;overflow-wrap:anywhere;white-space:pre-line}
@@ -217,8 +224,8 @@ main{position:relative}
 .info:active,#info-x:active{background:var(--press)}
 .info svg{width:28px;height:28px}
 .info~h1{padding-right:44px}
-#info,#instalar,#ventana-nota{width:calc(100% - 24px);max-width:520px;max-height:calc(100dvh - 48px);margin:auto;border:0;border-radius:18px;padding:0 18px 18px;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
-#info::backdrop,#instalar::backdrop,#ventana-nota::backdrop{background:rgb(0 0 0/.55)}
+#info,#instalar,#ventana-nota,#tecnica{width:calc(100% - 24px);max-width:520px;max-height:calc(100dvh - 48px);margin:auto;border:0;border-radius:18px;padding:0 18px 18px;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+#info::backdrop,#instalar::backdrop,#ventana-nota::backdrop,#tecnica::backdrop{background:rgb(0 0 0/.55)}
 .info-cab{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:10px 0 4px}
 .info-cab h2{margin:0;font-size:28px}
 #info-x{width:48px;height:48px;margin-right:-10px;display:grid;place-items:center;border-radius:12px}
@@ -323,7 +330,7 @@ form.panel .chips input{position:absolute;inset:0;opacity:0;width:100%;height:10
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:350px){.ctl{grid-template-columns:54px 1fr 54px}.ctl input{font-size:38px}.ctl label{gap:4px;padding:0 4px}.ctl label span{min-width:2.6em;font-size:15px}.series button,.fijas li{grid-template-columns:4.2em 1fr 1fr 20px}.periodo a{font-size:15px}}
 
-#instalar,#ventana-nota{padding:20px 18px 18px;max-width:420px}
+#instalar,#ventana-nota,#tecnica{padding:20px 18px 18px;max-width:420px}
 #ventana-nota h2{margin:0 0 2px}
 #instalar h2{outline:0;margin:0 0 8px;font-size:28px}
 #instalar p+p{margin-top:10px}
