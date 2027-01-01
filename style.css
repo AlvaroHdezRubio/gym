@@ -24,6 +24,7 @@
 }
 
 *{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:500 17px/1.4 Barlow,system-ui,sans-serif;overflow-x:hidden}
 main{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom))}
@@ -206,8 +207,8 @@ main{position:relative}
 .info:active,#info-x:active{background:var(--press)}
 .info svg{width:28px;height:28px}
 .info~h1{padding-right:44px}
-#info{width:calc(100% - 24px);max-width:520px;max-height:calc(100dvh - 48px);margin:auto;border:0;border-radius:18px;padding:0 18px 18px;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
-#info::backdrop{background:rgb(0 0 0/.55)}
+#info,#instalar{width:calc(100% - 24px);max-width:520px;max-height:calc(100dvh - 48px);margin:auto;border:0;border-radius:18px;padding:0 18px 18px;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+#info::backdrop,#instalar::backdrop{background:rgb(0 0 0/.55)}
 .info-cab{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:10px 0 4px}
 .info-cab h2{margin:0;font-size:28px}
 #info-x{width:48px;height:48px;margin-right:-10px;display:grid;place-items:center;border-radius:12px}
@@ -311,3 +312,17 @@ form.panel .chips input{position:absolute;inset:0;opacity:0;width:100%;height:10
 .chips input:focus-visible+span{outline:3px solid var(--mark);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:350px){.ctl{grid-template-columns:54px 1fr 54px}.ctl input{font-size:38px}.ctl label{gap:4px;padding:0 4px}.ctl label span{min-width:2.6em;font-size:15px}.series button,.fijas li{grid-template-columns:4.2em 1fr 1fr 20px}.periodo a{font-size:15px}}
+
+#instalar{padding:20px 18px 18px;max-width:420px}
+#instalar h2{outline:0;margin:0 0 8px;font-size:28px}
+#instalar p+p{margin-top:10px}
+#instalar b{font-weight:600}
+#instalar .main{margin-top:16px}
+#instalar .sec{margin-top:14px}
+.cuerpo{margin-top:14px}
+.cuerpo .linea>b{margin-left:auto;white-space:nowrap}
+.panel .fecha{font:600 17px Barlow,sans-serif}
+.altura{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-weight:600}
+.altura span{font-weight:500;color:var(--ink2)}
+.altura input{width:4.2em;height:48px;border:2px solid var(--line);border-radius:12px;background:none;color:var(--ink);text-align:center;font:700 24px/1 var(--num)}
+.altura input:focus{outline:0;border-color:var(--mark)}

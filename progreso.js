@@ -12,8 +12,8 @@ function duracion(dia) {
 }
 const horas = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 
-// Sin saber lo que pesas, en los ejercicios con tu cuerpo se suman 70 kg fijos: solo sirve para comparar
-const extra = (e, sets) => e.corporal || !conCarga(e) || sets.some(s => !s.kg) ? 70 : 0;
+// En los ejercicios con tu cuerpo se suma tu último peso, o 70 kg si no lo has apuntado
+const extra = (e, sets) => e.corporal || !conCarga(e) || sets.some(s => !s.kg) ? pesos().at(-1)?.v || 70 : 0;
 const fuerza = (s, x) => (s.kg + x) * (1 + s.r / 30);
 const media = l => l.reduce((a, b) => a + b, 0) / l.length;
 
