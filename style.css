@@ -77,9 +77,10 @@ main h2{scroll-margin-top:12px}
 .musculo{font-size:15px;color:var(--ink2)}
 
 .ficha{display:flex;gap:14px;align-items:stretch;margin-bottom:12px}
-.ficha .figs{display:flex;background:#fff;border-radius:14px;padding:6px;gap:2px;flex:1;min-width:0;height:112px}
+.ficha .figs{display:flex;background:#fff;border-radius:14px;padding:4px;flex:1;min-width:0;aspect-ratio:1;max-height:230px}
 .ficha .figs .fig{flex:1;min-width:0;border-radius:0}
-.ficha dl{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:0 0 38%}
+.ficha picture{display:contents}
+.ficha dl{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:0 0 36%}
 .ficha dt{font-size:14px;color:var(--ink2);line-height:1.2}
 .ficha dd{margin:0;font-weight:600;line-height:1.25}
 .fecha{position:relative;display:inline-flex;align-items:center;min-height:32px;border-bottom:2px solid var(--mark)}

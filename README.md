@@ -10,6 +10,5 @@ Los registros se guardan en el propio móvil (`localStorage`) y, si entras con t
 
 ## Créditos
 
-- Dibujos `img/*.png`: [Everkinetic](https://github.com/everkinetic/data), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), recortados y reducidos.
-- Dibujos `img/*.svg`: propios, misma licencia CC BY-SA 4.0.
+- Dibujos `img/*.webp`: propios, hechos en 3D con Blender. El cuerpo sale de [MakeHuman](https://github.com/makehumancommunity/makehuman) (modelos con licencia CC0). En `dibujos/` está cómo se generan.
 - Letra: [Barlow](https://github.com/jpt/barlow), SIL Open Font License 1.1 (`fonts/OFL.txt`).

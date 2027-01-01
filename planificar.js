@@ -14,23 +14,23 @@ const BUSCA = {
 const MINUTOS = { 45: '45 minutos', 60: '1 hora', 90: '1 hora y media' };
 const EVITAR = {
   hombro: ['Hombro', ['press-banca', 'press-hombro-maquina', 'press-hombro-pie', 'fondos', 'triceps-catana', 'dominadas', 'laterales-mancuernas']],
-  rodilla: ['Rodilla', ['sentadilla', 'pendulum-squat', 'hack-squat', 'sentadilla-multipower', 'zancadas', 'extension-cuadriceps', 'escaladora', 'cinta']],
-  espalda: ['Espalda baja', ['peso-muerto-rumano', 'sentadilla', 'remo-t', 'remo-ergometro', 'oblicuos-banco', 'rueda-abdominal', 'zancadas']],
+  rodilla: ['Rodilla', ['sentadilla', 'pendulum-squat', 'hack-squat', 'sentadilla-multipower', 'zancadas', 'sentadilla-bulgara', 'extension-cuadriceps', 'escaladora', 'cinta']],
+  espalda: ['Espalda baja', ['peso-muerto-rumano', 'sentadilla', 'remo-ergometro', 'oblicuos-banco', 'rueda-abdominal', 'zancadas']],
 };
 // Huecos de cada entreno, por orden de importancia. «*»: principal. Se coge el que más hayas hecho.
 const HUECOS = {
   push: ['* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* press-hombro-maquina press-hombro-pie', 'inclinado-mancuernas inclinado-multipower convergente-inclinado',
     'laterales-mancuernas laterales-polea laterales-maquina', 'triceps-cuerda triceps-barra', 'aperturas-maquina aperturas-polea', 'triceps-catana fondos triceps-barra', 'crunch crunch-polea'],
-  pull: ['* jalon-barra dominadas jalon-maquina', '* remo-espalda remo-maquina remo-t', 'frente-amplio', 'biceps-barra biceps-polea',
-    'remo-maquina remo-t remo-espalda', 'biceps-mancuerna biceps-polea', 'elevacion-piernas rueda-abdominal crunch-polea', 'jalon-maquina dominadas jalon-barra'],
+  pull: ['* jalon-barra dominadas jalon-maquina', '* remo-espalda remo-maquina remo-bajo remo-t', 'frente-amplio', 'biceps-barra biceps-polea',
+    'remo-maquina remo-bajo remo-t remo-espalda', 'biceps-mancuerna biceps-polea', 'elevacion-piernas rueda-abdominal crunch-polea', 'jalon-maquina dominadas jalon-barra'],
   pierna: ['* sentadilla pendulum-squat hack-squat sentadilla-multipower prensa', '* peso-muerto-rumano curl-femoral-tumbado', 'prensa hack-squat pendulum-squat', 'curl-femoral-sentado curl-femoral-tumbado',
-    'extension-cuadriceps', 'gemelo', 'abductor zancadas', 'aductor'],
+    'extension-cuadriceps', 'gemelo', 'abductor zancadas sentadilla-bulgara patada-gluteo', 'aductor'],
   mix: ['* prensa pendulum-squat sentadilla hack-squat', '* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* jalon-barra jalon-maquina dominadas', 'press-hombro-maquina laterales-polea laterales-maquina',
     'curl-femoral-tumbado curl-femoral-sentado', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra', 'crunch crunch-polea'],
-  mixb: ['* peso-muerto-rumano curl-femoral-sentado', '* inclinado-mancuernas inclinado-multipower convergente-inclinado', '* remo-espalda remo-maquina remo-t', 'extension-cuadriceps zancadas abductor',
+  mixb: ['* peso-muerto-rumano curl-femoral-sentado', '* inclinado-mancuernas inclinado-multipower convergente-inclinado', '* remo-espalda remo-maquina remo-bajo remo-t', 'extension-cuadriceps zancadas sentadilla-bulgara abductor',
     'laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna biceps-polea', 'triceps-barra triceps-cuerda', 'elevacion-piernas rueda-abdominal crunch-polea'],
 };
-const MAQUINA = /maquina|convergente|prensa|jalon|polea|cuerda|multipower|extension|curl-femoral|ductor/;
+const MAQUINA = /maquina|remo-bajo|remo-t|convergente|prensa|jalon|polea|cuerda|multipower|extension|curl-femoral|ductor/;
 const tipoDe = r => r === 'mixb' ? 'mix' : r;
 // Qué entreno toca: n días por semana, semana w, día i de esa semana
 const repartir = (n, w, i) => n === 1 ? ['mix', 'mixb'][w % 2] : n === 2 ? ['mix', 'mixb'][i]

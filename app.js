@@ -145,9 +145,12 @@ const todos = () => [...EJERCICIOS, ...db.propios];
 const ejercicio = id => [...todos(), ...RETIRADOS].find(e => e.id === id) || { id, name: 'Ejercicio borrado', m: '' };
 const grupo = e => GRUPOS.find(g => e.m.startsWith(g)) || 'Pierna';
 const historial = id => Object.keys(db.dias).filter(f => db.dias[f].ex[id]).sort().reverse().map(f => ({ f, sets: db.dias[f].ex[id] }));
-const figura = (e, n = 2) => e.ext
-  ? `<span class="fig"><img src="img/${e.id}-${n}.${e.ext}" alt="" ></span>`
+const figura = e => e.dibujo
+  ? `<span class="fig"><img src="img/${e.id}-mini.webp" alt="" loading="lazy"></span>`
   : `<span class="fig"><span class="inicial" aria-hidden="true">${esc(e.name[0].toUpperCase())}</span></span>`;
+// Se mueve, salvo que el móvil tenga activado «reducir movimiento»
+const animacion = e => e.dibujo
+  ? `<span class="fig"><picture><source srcset="img/${e.id}-mini.webp" media="(prefers-reduced-motion: reduce)"><img src="img/${e.id}.webp" alt="Cómo se hace: ${esc(e.name)}" width="480" height="480"></picture></span>` : figura(e);
 
 let tAviso;
 function aviso(txt, deshacer) {
@@ -339,7 +342,7 @@ function pantallaEjercicio(id, q) {
   const celdas = s => `${!K ? `<span><b>${s.r}</b> <small>${C ? 'min' : 'repes'}</small></span><span></span>` : `<span><b>${kg(s.kg)}</b> <small>kg</small></span><span><b>${s.r}</b> <small>repes</small></span>`}`;
 
   app.innerHTML = cabecera(e.name, volverDe(q) ? volverDe(q) : q.get('d') ? '#/' : `#/w/${w || 'todos'}`)
-  + `<section class="ficha"><div class="figs">${e.ext ? figura(e, 1) + figura(e, 2) : figura(e)}</div>
+  + `<section class="ficha"><div class="figs">${animacion(e)}</div>
     <dl><div><dt>${C ? 'Tipo' : 'Músculo'}</dt><dd>${esc(e.m)}</dd></div><div><dt>Día</dt><dd><span class="fecha">${corta(f)}<input type="date" aria-label="Cambiar el día" value="${f}" max="${hoy()}"></span></dd></div></dl></section>
   ${h.length ? `<p class="tope"><span>${C ? 'Más tiempo en un día' : K ? 'Tu máximo' : 'Más repes en una serie'}<small>${corta(marca.f)}</small></span><b class="num">${C ? marca.r + ' min' : !K ? nRepes(marca.r) : marca.kg ? `${kg(marca.kg)} kg × ${marca.r}` : `${nRepes(marca.r)}`}</b></p>` : ''}
   ${toca ? `<a class="toca" href="#/objetivo/${id}"><b>Hoy: ${receta(toca)}</b><span>${toca.intento ? 'Intento de tu objetivo. ' : ''}Calienta antes: ${calentar(toca)}</span></a>` : ''}
