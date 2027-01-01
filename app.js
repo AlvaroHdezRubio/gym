@@ -265,23 +265,33 @@ function fila(e, w) {
     : h[0] ? `<span class="last">${corta(h[0].f)}: ${enBreve(e, h[0].sets)}</span>` : '';
   return `<a class="row" href="#/e/${e.id}?w=${w}">${figura(e)}<span class="t"><strong>${esc(e.name)}</strong><span class="musculo">${esc(e.m)}</span>${info}</span>${ico('ir')}</a>`;
 }
+// Días que se ha hecho cada ejercicio en los 3 últimos meses: { id: días }
+function frecuencia() {
+  const desde = sumaDias(hoy(), -90), n = {};
+  for (const f in db.dias) if (f >= desde) for (const id in db.dias[f].ex) n[id] = (n[id] || 0) + 1;
+  return n;
+}
 function pantallaEntreno(w) {
   const W = ENTRENOS[w];
   if (W) app.dataset.w = w; else { app.removeAttribute('data-w'); w = 'todos'; }
   const deHoy = Object.keys(db.dias[hoy()]?.ex || {});
+  const veces = frecuencia(), porUso = (a, b) => (veces[b] || 0) - (veces[a] || 0);
   let sug = [];
   if (W) {
     // Lo sugerido, más lo que hayas hecho por tu cuenta en los 3 últimos entrenos de este tipo
     const previos = Object.keys(db.dias).filter(f => f !== hoy() && db.dias[f].w === w).sort().reverse().slice(0, 3);
     sug = [...new Set([...W.sugeridos, ...previos.flatMap(f => Object.keys(db.dias[f].ex))])]
-      .filter(id => !deHoy.includes(id) && todos().some(e => e.id === id));
+      .filter(id => !deHoy.includes(id) && todos().some(e => e.id === id)).sort(porUso);
   }
+  // Siguen también en su grupo, para encontrarlos donde siempre
+  const masHechos = W ? [] : todos().map(e => e.id).filter(id => veces[id] > 1 && !deHoy.includes(id)).sort(porUso).slice(0, 6);
   const resto = todos().filter(e => !deHoy.includes(e.id) && !sug.includes(e.id));
   const lista = ids => `<div class="list">${ids.map(id => fila(ejercicio(id), w)).join('')}</div>`;
   app.innerHTML = cabecera(W ? W.name : 'Todos los ejercicios', '#/', !!W)
     + `<label class="buscar">${ico('lupa')}<input id="busca" type="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio por nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="hallados" aria-live="polite"></div><div id="listas">`
     + (W ? '' : `<nav class="saltos" aria-label="Ir a un grupo">${GRUPOS.map((g, i) => `<button data-g="${i}">${g}</button>`).join('')}</nav>`)
     + (deHoy.length ? `<h2>Hechos hoy</h2>${lista(deHoy)}` : '')
+    + (masHechos.length ? `<h2>Los que más haces</h2>${lista(masHechos)}` : '')
     + (sug.length ? `<h2>Sugeridos</h2>${lista(sug)}` : '')
     + (W && resto.length ? '<h2>Otros ejercicios</h2><p class="muted">También puedes hacer cualquiera de estos.</p>' : '')
     + GRUPOS.map((g, i) => { const l = resto.filter(e => grupo(e) === g); return l.length ? `<h2 id="g${i}">${g}</h2>${lista(l.map(e => e.id))}` : ''; }).join('')
