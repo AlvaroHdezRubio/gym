@@ -13,6 +13,6 @@ for i in IDS:
     q=[limpia(f) for f in fs]
     if i in CIC: du=[{'cinta':60,'plancha':170}.get(i,85)]*12
     else: q=q+q[-2:0:-1]; du=[400]+[75]*10+[250]+[75]*10
-    q[0].save(d,save_all=True,append_images=q[1:],duration=du,loop=0,quality=62,method=6)
+    q[0].save(d+'.tmp',format='WEBP',save_all=True,append_images=q[1:],duration=du,loop=0,quality=62,method=6); os.replace(d+'.tmp',d)
     q[0 if i in CIC or i=='press-banca' else 11].resize((200,200),Image.LANCZOS).save(f'{SAL}/{i}-mini.webp',quality=72,method=6); n+=1
 print(n,'exportados')
