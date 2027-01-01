@@ -326,3 +326,38 @@ form.panel .chips input{position:absolute;inset:0;opacity:0;width:100%;height:10
 .altura span{font-weight:500;color:var(--ink2)}
 .altura input{width:4.2em;height:48px;border:2px solid var(--line);border-radius:12px;background:none;color:var(--ink);text-align:center;font:700 24px/1 var(--num)}
 .altura input:focus{outline:0;border-color:var(--mark)}
+.opciones{display:grid;gap:10px;margin-top:16px}
+.opciones.dos-col{grid-template-columns:1fr 1fr}
+.opciones.dos-col .opcion:first-child{grid-column:1/-1}
+.opcion{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:15px 16px}
+.opcion:active{background:var(--press)}
+.opcion[aria-pressed]{border-color:var(--ink)}
+.opcion b{display:block;font:700 25px/1.1 var(--num)}
+.opcion span{display:block;color:var(--ink2);font-size:16px;margin-top:3px}
+.dias-plan{margin-top:16px}
+.dias-plan .muted{margin:12px 0 16px;min-height:1.4em}
+.resumen-plan{margin-top:14px}
+.resumen-plan p:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.resumen-plan strong{font:700 25px/1.1 var(--num)}
+.resumen-plan .main{margin-top:12px}
+.mes h2{text-align:center}
+.mes h2 small{display:block;font:500 15px Barlow,sans-serif;color:var(--ink2)}
+.dia-plan .w{width:8px;align-self:stretch;min-height:36px;border-radius:3px;background:var(--c);flex:none}
+.dia-plan>span{flex:1;min-width:0}
+.dia-plan strong::first-letter{text-transform:uppercase}
+.dia-plan strong{display:block}
+.dia-plan em{font:600 17px/1 var(--num);border:2px solid;border-radius:8px;padding:6px 10px}
+.plan-fila{position:relative}
+.plan-fila+.plan-fila{border-top:1px solid var(--line)}
+.plan-fila .row{padding-bottom:44px}
+.plan-fila .row b{display:block;font-size:20px;line-height:1.2;margin-top:3px;text-wrap:balance}
+.plan-fila:not(:has(.cambiar)) .row{padding-bottom:10px}
+.cambiar{position:absolute;left:102px;bottom:0;min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:600;text-decoration:underline}
+.cambiar select,.mover input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cambiar:focus-within,.mover:focus-within{outline:3px solid var(--mark);outline-offset:2px}
+.mover{position:relative}
+.dd>.previsto{box-shadow:inset 0 0 0 2.5px var(--mark)}
+.dd>.previsto.hoy{box-shadow:inset 0 0 0 2.5px var(--mark),0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.leyenda i.hueco{background:none;border:2.5px solid var(--ink2)}
+div.toca b{text-wrap:balance}
+#modo{border:0;background:none;font:500 15px Barlow,sans-serif;color:var(--ink2);min-height:36px;max-width:60%;text-align:right;text-decoration:underline}
