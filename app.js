@@ -250,7 +250,7 @@ function pantallaInicio() {
     .map(({ o, P }) => `<a class="toca" href="#/e/${o.id}?w=${db.dias[f]?.w || 'todos'}"><b>${esc(ejercicio(o.id).name)}: ${receta(P.hoy)}</b><span>Hoy te toca por tu objetivo de ${kg(o.kg)} kg</span></a>`).join('')}
   <a class="entreno todos" href="#/w/todos"><b>Todos los ejercicios</b><span>Elige lo que quieras hacer hoy</span>${db.dias[f]?.w === '' ? '<em>Seguir</em>' : ''}</a>
   <h2>Entrenamientos sugeridos</h2>
-  <nav class="entrenos">${entrenosVisibles().map(([id, w]) => {
+  <nav class="entrenos">${Object.entries(ENTRENOS).filter(([, w]) => !w.soloPlan).map(([id, w]) => {
     const enCurso = db.dias[f]?.w === id;
     return `<a class="entreno" data-w="${id}" href="#/w/${id}"><b>${w.name}</b><span>${w.sub}</span>${enCurso ? '<em>Seguir</em>' : !db.dias[f] && (C ? hoyPlan?.w === id : w.dia === dsem) ? '<em>Toca hoy</em>' : ''}</a>`;
   }).join('')}</nav>

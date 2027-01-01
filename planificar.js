@@ -8,9 +8,9 @@
    la máquina, y si el peso se apunta por lado o en total. */
 const BUSCA = { musculo: 'Ganar músculo', fuerza: 'Ganar fuerza', grasa: 'Perder grasa', forma: 'Estar en forma' };
 const ENFASIS = {
-  torso: ['Torso', 'Pecho, espalda, hombro y brazos'],
-  pierna: ['Pierna y glúteo', 'El torso se mantiene con menos días'],
-  igual: ['Todo por igual', 'Torso y pierna repartidos'],
+  torso: ['Torso', 'Más torso, pero con pierna todas las semanas'],
+  pierna: ['Pierna y glúteo', 'Más pierna, pero con torso todas las semanas'],
+  igual: ['Todo por igual', 'Torso y pierna, a partes parecidas'],
 };
 const ESTILOS = {
   normal: ['Normal', 'De 8 a 12 repes. Si dudas, elige este'],
@@ -26,19 +26,21 @@ const EVITAR = {
 // Huecos de cada entreno, por orden de importancia. «*»: principal. Se coge el que más hayas hecho.
 const HUECOS = {
   push: ['* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* press-hombro-maquina press-hombro-pie press-hombro-mancuernas', 'inclinado-mancuernas inclinado-multipower convergente-inclinado',
-    'laterales-mancuernas laterales-polea laterales-maquina', 'triceps-cuerda triceps-barra', 'aperturas-maquina aperturas-polea', 'triceps-catana fondos triceps-barra', 'crunch crunch-polea plancha'],
+    'laterales-mancuernas laterales-polea laterales-maquina', 'triceps-cuerda triceps-barra', 'aperturas-maquina aperturas-polea', 'triceps-catana fondos triceps-barra'],
   pull: ['* jalon-barra dominadas jalon-maquina', '* remo-espalda remo-maquina remo-bajo remo-t', 'frente-amplio', 'biceps-barra biceps-polea',
-    'remo-maquina remo-bajo remo-t remo-espalda', 'biceps-mancuerna curl-martillo biceps-polea', 'elevacion-piernas rueda-abdominal crunch-polea plancha', 'jalon-maquina dominadas jalon-barra'],
+    'remo-maquina remo-bajo remo-t remo-espalda', 'biceps-mancuerna curl-martillo biceps-polea', 'jalon-maquina dominadas jalon-barra'],
   pierna: ['* sentadilla pendulum-squat hack-squat sentadilla-multipower prensa', '* peso-muerto-rumano curl-femoral-tumbado', 'prensa hack-squat pendulum-squat', 'curl-femoral-sentado curl-femoral-tumbado',
     'extension-cuadriceps', 'gemelo', 'abductor hip-thrust zancadas sentadilla-bulgara patada-gluteo', 'aductor'],
-  gluteo: ['* hip-thrust', '* peso-muerto-rumano curl-femoral-tumbado', 'sentadilla-bulgara zancadas prensa curl-femoral-sentado', 'abductor', 'patada-gluteo', 'curl-femoral-sentado curl-femoral-tumbado', 'gemelo', 'crunch crunch-polea plancha'],
+  gluteo: ['* hip-thrust', '* peso-muerto-rumano curl-femoral-tumbado', 'sentadilla-bulgara zancadas prensa curl-femoral-sentado', 'abductor', 'patada-gluteo', 'curl-femoral-sentado curl-femoral-tumbado', 'gemelo'],
   torso: ['* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* jalon-barra dominadas jalon-maquina', '* remo-espalda remo-maquina remo-bajo remo-t', 'press-hombro-maquina press-hombro-pie press-hombro-mancuernas laterales-polea',
     'laterales-mancuernas laterales-polea laterales-maquina', 'biceps-barra biceps-polea', 'triceps-cuerda triceps-barra', 'frente-amplio'],
   mix: ['* prensa pendulum-squat sentadilla hack-squat', '* press-banca press-banca-maquina convergente-plano plano-mancuernas', '* jalon-barra jalon-maquina dominadas', 'press-hombro-maquina laterales-polea laterales-maquina',
-    'curl-femoral-tumbado curl-femoral-sentado', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra', 'crunch crunch-polea plancha'],
+    'curl-femoral-tumbado curl-femoral-sentado', 'biceps-polea biceps-barra', 'triceps-cuerda triceps-barra'],
   mixb: ['* peso-muerto-rumano curl-femoral-sentado', '* inclinado-mancuernas inclinado-multipower convergente-inclinado', '* remo-espalda remo-maquina remo-bajo remo-t', 'extension-cuadriceps zancadas sentadilla-bulgara abductor',
-    'laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna curl-martillo biceps-polea', 'triceps-barra triceps-cuerda', 'elevacion-piernas rueda-abdominal crunch-polea plancha'],
+    'laterales-mancuernas laterales-maquina laterales-polea', 'biceps-barra biceps-mancuerna curl-martillo biceps-polea', 'triceps-barra triceps-cuerda'],
 };
+// El abdomen va aparte: corto, al final y en dos tipos de día (o en todos, si es la prioridad)
+const ABDOMEN = ['crunch crunch-polea', 'elevacion-piernas plancha rueda-abdominal'];
 const MAQUINA = /maquina|remo-bajo|remo-t|convergente|prensa|jalon|polea|cuerda|multipower|extension|curl-femoral|ductor/;
 // En los días de cuerpo entero, lo que va primero según el énfasis. El resto sigue el orden de HUECOS.
 const ANTES = {
@@ -76,16 +78,18 @@ function crearRutina({ enfasis, estilo, cardio: minCardio, nivel, dias, min, pri
   const cuantos = Math.max(3, { 45: 5, 60: 6, 90: 8 }[min] - (estilo === 'pesado' ? 1 : 0) - minCardio / 10);
   const series = { normal: [[nivel > 2 ? 4 : 3, 8, 12], [3, 8, 12]], pesado: [nivel > 1 ? [4, 4, 6] : [3, 6, 8], [3, 8, 10]], ligero: [[3, 12, 15], [3, 12, 15]] }[estilo];
   const cardio = todos().filter(e => esCardio(e) && !malos.includes(e.id)).sort((a, b) => veces(b.id) - veces(a.id) || (a.id === 'bicicleta' ? -1 : b.id === 'bicicleta' ? 1 : 0))[0];
-  return Object.fromEntries(claves({ dias, enfasis }).map(k => {
+  const ks = claves({ dias, enfasis }), conAbdomen = prio === 'Abdomen' ? ks : [ks[0], ks.at(-1)];
+  const elige = (hueco, usados) => hueco.replace('* ', '').split(' ').filter(x => !usados.has(x) && !malos.includes(x) && !deObjetivo.includes(x))
+    .map((x, i) => ({ x, i: i + (nivel === 1 && !MAQUINA.test(x) ? 10 : 0), v: veces(x) })).sort((a, b) => b.v - a.v || a.i - b.i)[0]?.x;
+  return Object.fromEntries(ks.map(k => {
     const usados = new Set(), l = [];
     for (const hueco of huecosDe(k, enfasis)) {
       const principal = hueco[0] === '*';
-      const id = hueco.replace('* ', '').split(' ').filter(x => !usados.has(x) && !malos.includes(x) && !deObjetivo.includes(x))
-        .map((x, i) => ({ x, i: i + (nivel === 1 && !MAQUINA.test(x) ? 10 : 0), v: veces(x) })).sort((a, b) => b.v - a.v || a.i - b.i)[0]?.x;
+      const id = elige(hueco, usados);
       if (!id) continue;
       usados.add(id);
       const e = ejercicio(id);
-      l.push({ id, g: grupo(e), s: enSegundos(e) ? [3, 30, 60] : grupo(e) === 'Abdomen' ? [3, 10, 20] : [...series[principal ? 0 : 1]], principal });
+      l.push({ id, g: grupo(e), s: [...series[principal ? 0 : 1]], principal });
     }
     const dentro = l.slice(0, cuantos), extraP = l.slice(cuantos).find(x => x.g === prio);
     if (extraP && tipoDe(k) !== 'pierna') { const q = dentro.findLastIndex(x => !x.principal && x.g !== prio); if (q >= 0) dentro[q] = extraP; }
@@ -93,6 +97,8 @@ function crearRutina({ enfasis, estilo, cardio: minCardio, nivel, dias, min, pri
     // Con 3 días el reparto es el mismo que «por igual», así que el torso se refuerza con una serie más
     if (enfasis === 'torso' && dias.length === 3 && k !== 'pierna') dentro.slice(0, 2).forEach(x => { if (x !== p) x.s[0]++; });
     const r = dentro.map(x => [x.id, ...x.s]);
+    const q = conAbdomen.indexOf(k), abd = q >= 0 && elige(ABDOMEN[q % 2], usados);
+    if (abd) r.push([abd, min === 45 ? 2 : 3, ...(enSegundos(ejercicio(abd)) ? [30, 60] : [10, 20])]);
     if (minCardio && cardio) r.push([cardio.id, 1, minCardio, minCardio]);
     return [k, r];
   }));
@@ -173,7 +179,7 @@ function diasParaObjetivo(id, cuantos) {
 
 /* ---------- Pantallas ---------- */
 const PREGUNTAS = [
-  { k: 'enfasis', t: '¿En qué quieres enfatizar?', sub: 'Decide cuántos días van a cada zona.', ops: () => Object.entries(ENFASIS).map(([v, [t, s]]) => [v, t, s]) },
+  { k: 'enfasis', t: '¿En qué quieres enfatizar?', sub: 'Elijas lo que elijas, entrenas todo el cuerpo cada semana, también el abdomen.', ops: () => Object.entries(ENFASIS).map(([v, [t, s]]) => [v, t, s]) },
   { k: 'estilo', t: '¿Cómo te gusta entrenar?', ops: () => Object.entries(ESTILOS).map(([v, [t, s]]) => [v, t, s]) },
   { k: 'nivel', t: '¿Qué nivel tienes?', ops: () => [[1, 'Empiezo ahora', 'Más máquinas, para coger la técnica'], [2, 'Menos de 1 año'], [3, 'Más de 1 año']] },
   { k: 'dias', t: '¿Qué días entrenas?' },

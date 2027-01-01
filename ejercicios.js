@@ -90,7 +90,7 @@ const ENTRENOS = {
     sugeridos: ['press-banca', 'inclinado-mancuernas', 'jalon-barra', 'remo-maquina', 'press-hombro-maquina',
       'laterales-mancuernas', 'biceps-polea', 'triceps-cuerda', 'prensa', 'extension-cuadriceps'],
   },
-  // Solo se enseña si el plan tiene días de torso
+  // No se sugiere en el inicio: solo sale si el plan tiene días de torso
   torso: {
     name: 'Torso', sub: 'Pecho, espalda, hombro, brazos', soloPlan: true,
     sugeridos: ['press-banca', 'inclinado-mancuernas', 'jalon-barra', 'remo-espalda', 'remo-maquina', 'press-hombro-maquina',
